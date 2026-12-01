@@ -8,15 +8,15 @@ router.get("/dashboard", requireAuth, async (req, res, next) => {
   try {
     const role = req.session.user.role;
 
-    // College Admin dashboard is handled by adminDashboardRoutes.
+    // Building Administrator dashboard is handled by adminDashboardRoutes.
     if (role === "college_admin") {
       return res.redirect("/dashboard");
     }
 
     // System Admin gets a separate overview.
     if (role === "system_admin") {
-      const [[colleges]] = await db.execute(
-        "SELECT COUNT(*) AS total FROM colleges"
+      const [[buildings]] = await db.execute(
+        "SELECT COUNT(*) AS total FROM buildings"
       );
 
       const [[admins]] = await db.execute(
@@ -24,7 +24,7 @@ router.get("/dashboard", requireAuth, async (req, res, next) => {
           COUNT(*) AS total,
           SUM(status = 'Active') AS active
          FROM users
-         WHERE role = 'college_admin'`
+         WHERE role = 'college_admin' AND assigned_building IS NOT NULL`
       );
 
       const [[users]] = await db.execute(
@@ -43,7 +43,7 @@ router.get("/dashboard", requireAuth, async (req, res, next) => {
 
       return res.render("system-admin/overview", {
         title: "Dashboard",
-        colleges,
+        buildings,
         admins,
         users,
         reservations

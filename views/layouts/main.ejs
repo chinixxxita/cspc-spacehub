@@ -45,11 +45,10 @@
         <% } %>
 
         <% if (currentUser.role === 'college_admin') { %>
-          <div class="nav-section">ADMINISTRATION<%= currentUser.college_code ? ' · ' + currentUser.college_code : '' %></div>
+          <div class="nav-section">ADMINISTRATION<%= typeof adminBuilding !== 'undefined' && adminBuilding ? ' · ' + adminBuilding.name : '' %></div>
           <%- navItem('/admin/requests', 'Reservation Requests', under('/admin/requests')) %>
           <%- navItem('/admin/rooms', 'Manage Facilities', under('/admin/rooms')) %>
           <%- navItem('/admin/maintenance', 'Maintenance', under('/admin/maintenance')) %>
-          <%- navItem('/admin/users', 'Manage Users', under('/admin/users')) %>
           <%- navItem('/admin/reports', 'Reports', under('/admin/reports')) %>
           <%- navItem('/admin/audit', 'Audit Trail', under('/admin/audit')) %>
         <% } %>

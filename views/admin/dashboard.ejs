@@ -1,6 +1,6 @@
 <section>
   <div class="page-heading">
-    <div><div class="eyebrow">ADMINISTRATION</div><h1>Dashboard</h1><p>Review reservation activity and manage <%= typeof adminCollege !== 'undefined' ? adminCollege.name + ' (' + adminCollege.code + ')' : 'CSPC SpaceHub' %> facilities.</p></div>
+    <div><div class="eyebrow">ADMINISTRATION</div><h1>Dashboard</h1><p>Review reservation activity and manage <%= typeof adminBuilding !== 'undefined' ? adminBuilding.name : 'your assigned building' %> facilities.</p></div>
     <a class="primary" href="/admin/requests">Review Requests</a>
   </div>
 
@@ -8,7 +8,7 @@
     <div class="stat-card" data-motion="stat"><span>Pending Requests</span><strong data-count="<%= counts.pending || 0 %>"><%= counts.pending || 0 %></strong></div>
     <div class="stat-card" data-motion="stat"><span>Approved</span><strong data-count="<%= counts.approved || 0 %>"><%= counts.approved || 0 %></strong></div>
     <div class="stat-card" data-motion="stat"><span>Facilities</span><strong data-count="<%= rooms.total || 0 %>"><%= rooms.total || 0 %></strong></div>
-    <div class="stat-card" data-motion="stat"><span>Active Users</span><strong data-count="<%= users.total || 0 %>"><%= users.total || 0 %></strong></div>
+    <div class="stat-card" data-motion="stat"><span>Facility Users</span><strong data-count="<%= users.total || 0 %>"><%= users.total || 0 %></strong></div>
   </div>
 
   <div class="admin-grid">
@@ -32,7 +32,7 @@
         <div class="split-legend"><span><i class="legend-dot seg-a"></i>Regular Rooms <b><%= nRooms %></b></span><span><i class="legend-dot seg-b"></i>Laboratories <b><%= nLabs %></b></span></div>
       </div>
       <div class="split-block">
-        <div class="split-head"><span>Users</span><strong><%= nStu + nFac %></strong></div>
+        <div class="split-head"><span>Users with reservations in this building</span><strong><%= nStu + nFac %></strong></div>
         <div class="split-bar" role="img" aria-label="Students versus faculty"><span class="seg seg-a" style="--pct:<%= share(nStu, nFac) %>%"></span><span class="seg seg-b"></span></div>
         <div class="split-legend"><span><i class="legend-dot seg-a"></i>Students <b><%= nStu %></b></span><span><i class="legend-dot seg-b"></i>Faculty <b><%= nFac %></b></span></div>
       </div>

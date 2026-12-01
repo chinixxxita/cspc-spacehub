@@ -3,18 +3,18 @@
     <div>
       <div class="eyebrow">CAMPUS-WIDE CONTROL</div>
       <h1>Dashboard</h1>
-      <p>Welcome, <%= currentUser.full_name %>. Monitor CSPC SpaceHub across all colleges.</p>
+      <p>Welcome, <%= currentUser.full_name %>. Monitor CSPC SpaceHub across all Buildings.</p>
     </div>
-    <a class="primary" href="/system-admin">Manage Colleges</a>
+    <a class="primary" href="/system-admin">Manage Building</a>
   </div>
 
   <div class="stats">
     <div class="stat-card">
-      <span>Colleges</span>
-      <strong><%= colleges.total || 0 %></strong>
+      <span>Buildings</span>
+      <strong><%=buildings.total || 0 %></strong>
     </div>
     <div class="stat-card">
-      <span>College Administrators</span>
+      <span>Building Administrators</span>
       <strong><%= admins.total || 0 %></strong>
     </div>
     <div class="stat-card">
@@ -55,7 +55,7 @@
     <div class="card-heading">
       <div>
         <h2>System Administration</h2>
-        <p>Manage the administrator accounts assigned to each college.</p>
+        <p>Manage the administrator accounts assigned to each building.</p>
       </div>
       <a href="/system-admin">Open Management</a>
     </div>

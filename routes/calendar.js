@@ -2,13 +2,13 @@ const express = require("express");
 const { nowParts } = require("../utils/time");
 const db = require("../config/db");
 const { requireAuth } = require("../middleware/auth");
-const { requireCollegeAdmin } = require("../middleware/college");
+const { requireBuildingAdmin } = require("../middleware/college");
 
 const router = express.Router();
 router.use(requireAuth);
-// College Administrators only ever see their own college's calendar (req.college is set here).
+// Building Administrators only see facilities in their assigned building.
 // Students and faculty see every college, with the college shown in each facility's name.
-router.use((req, res, next) => (req.session.user.role === "college_admin" ? requireCollegeAdmin(req, res, next) : next()));
+router.use((req, res, next) => (req.session.user.role === "college_admin" ? requireBuildingAdmin(req, res, next) : next()));
 
 function parseMonth(value) {
   if (!value || !/^\d{4}-\d{2}$/.test(value)) return null;
@@ -34,13 +34,13 @@ router.get("/", async (req, res, next) => {
   try {
     // Optional facility filter (?room=ID). Anything that is not a positive integer means "all facilities".
     const roomFilter = /^\d+$/.test(String(req.query.room || "")) ? Number(req.query.room) : null;
-    const scoped = Boolean(req.college);
+    const scoped = Boolean(req.building);
     const label = scoped ? "rm.name" : "CONCAT(c.code, ' · ', rm.name)";
-    const collegeWhere = scoped ? "AND rm.college_id = ?" : "";
-    const collegeParams = scoped ? [req.college.id] : [];
+    const buildingWhere = scoped ? "AND rm.building = ?" : "";
+    const buildingParams = scoped ? [req.building.name] : [];
     const [roomList] = await db.execute(
       `SELECT rm.id, ${label} AS name, rm.type FROM rooms rm JOIN colleges c ON c.id = rm.college_id
-       ${scoped ? "WHERE rm.college_id = ?" : ""} ORDER BY c.code, rm.type, rm.name`, collegeParams);
+       ${scoped ? "WHERE rm.building = ?" : ""} ORDER BY c.code, rm.type, rm.name`, buildingParams);
     const activeRoom = roomList.find((r) => r.id === roomFilter) ? roomFilter : null;
 
     const requested = parseMonth(req.query.month);
@@ -70,10 +70,10 @@ router.get("/", async (req, res, next) => {
       JOIN colleges c ON c.id = rm.college_id
       WHERE r.reservation_date BETWEEN ? AND ?
         AND r.status IN ('Pending', 'Approved')
-        ${collegeWhere}
+        ${buildingWhere}
         ${activeRoom ? "AND r.room_id = ?" : ""}
       ORDER BY r.reservation_date, r.start_time
-    `, [startDate, endDate, ...collegeParams, ...(activeRoom ? [activeRoom] : [])]);
+    `, [startDate, endDate, ...buildingParams, ...(activeRoom ? [activeRoom] : [])]);
 
     const [maintenance] = await db.execute(`
       SELECT
@@ -90,10 +90,10 @@ router.get("/", async (req, res, next) => {
       WHERE m.status = 'Scheduled'
         AND m.start_date <= ?
         AND m.end_date >= ?
-        ${collegeWhere}
+        ${buildingWhere}
         ${activeRoom ? "AND m.room_id = ?" : ""}
       ORDER BY m.start_date, rm.name
-    `, [endDate, startDate, ...collegeParams, ...(activeRoom ? [activeRoom] : [])]);
+    `, [endDate, startDate, ...buildingParams, ...(activeRoom ? [activeRoom] : [])]);
 
     const byDate = {};
     const maintenanceByDate = {};

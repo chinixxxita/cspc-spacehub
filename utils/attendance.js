@@ -7,19 +7,19 @@ const { emailUsers } = require("./mailer");
 const CHECKIN_EARLY_MINUTES = 15;
 
 // Loads (and row-locks) a reservation inside a transaction.
-// Pass collegeId from admin routes: a reservation for another college's facility is then
+// Pass buildingName from admin routes: a reservation for another building's facility is then
 // treated as "not found", exactly like one that does not exist.
-async function loadForAttendance(connection, id, collegeId = null) {
+async function loadForAttendance(connection, id, buildingName = null) {
   const [rows] = await connection.execute(`
     SELECT r.id, r.room_id, r.reference_no, r.user_id, r.status, r.checked_in_at, r.checked_out_at,
            DATE_FORMAT(r.reservation_date, '%Y-%m-%d') AS d,
            TIME_FORMAT(r.start_time, '%H:%i:%s') AS st,
            TIME_FORMAT(r.end_time, '%H:%i:%s') AS et,
-           rm.name AS room_name, rm.college_id
+           rm.name AS room_name, rm.college_id, rm.building
     FROM reservations r JOIN rooms rm ON rm.id = r.room_id
-    WHERE r.id = ? ${collegeId === null ? "" : "AND rm.college_id = ?"}
+    WHERE r.id = ? ${buildingName === null ? "" : "AND rm.building = ?"}
     LIMIT 1 FOR UPDATE
-  `, collegeId === null ? [id] : [id, collegeId]);
+  `, buildingName === null ? [id] : [id, buildingName]);
   return rows[0];
 }
 

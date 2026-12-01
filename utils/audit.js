@@ -1,7 +1,6 @@
-// Every audit entry is tagged with a college so each college admin only sees their own.
-//   collegeId: pass it explicitly when the entry is about a college's facility (for
-//   example a student's booking belongs to the FACILITY's college, not the student's).
-//   If omitted, the acting user's own college is used.
+// Audit entries retain the facility's college_id where it is known. Building-admin
+// audit views scope facility, reservation, and maintenance events through their room's
+// assigned building; a building administrator account itself may have college_id NULL.
 async function writeAudit(dbOrConnection, { userId = null, action, entityType, entityId = null, details = null, req = null, collegeId } = {}) {
   const ip = req ? String(req.ip || '').slice(0, 64) : null;
   const college = collegeId !== undefined ? collegeId : (req && req.session && req.session.user ? req.session.user.college_id : null);

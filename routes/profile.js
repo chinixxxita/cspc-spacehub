@@ -1,7 +1,7 @@
 const express = require("express");
 const bcrypt = require("bcryptjs");
 const db = require("../config/db");
-const { isCspcEmail, cspcEmailMessage } = require("../utils/emailPolicy");
+const { isCspcEmail, cspcEmailMessage, isAdminEmail, adminEmailMessage } = require("../utils/emailPolicy");
 const { requireAuth } = require("../middleware/auth");
 
 const router = express.Router();
@@ -29,8 +29,10 @@ router.post("/profile", requireAuth, async (req, res, next) => {
       req.flash("error", "Full name and email are required.");
       return res.redirect("/profile");
     }
-    if (!isCspcEmail(email)) {
-      req.flash("error", cspcEmailMessage());
+    const isAdministrator = ["admin", "college_admin", "system_admin"].includes(req.session.user.role);
+    const validEmail = isAdministrator ? isAdminEmail(email) : isCspcEmail(email);
+    if (!validEmail) {
+      req.flash("error", isAdministrator ? adminEmailMessage() : cspcEmailMessage());
       return res.redirect("/profile");
     }
 

@@ -7,10 +7,6 @@ const { writeAudit } = require("../utils/audit");
 const { isAdminEmail, adminEmailMessage } = require("../utils/emailPolicy");
 
 const router = express.Router();
-router.use((req, res, next) => {
-  console.log("[SYSTEM ADMIN ROUTER HIT]", req.method, req.originalUrl);
-  next();
-});
 router.use("/system-admin", requireRole("system_admin"));
 
 function temporaryPassword() {
@@ -19,24 +15,29 @@ function temporaryPassword() {
 }
 
 async function loadDashboardData() {
-  const [colleges] = await db.execute(`
-    SELECT c.id, c.code, c.name,
-           u.id AS administrator_id, u.school_id, u.full_name, u.email,
+  const [buildings] = await db.execute(`
+    SELECT b.id, b.name, b.status, b.created_at,
+           u.id AS administrator_id, u.assigned_building,
+           u.school_id, u.full_name, u.email,
            u.status AS administrator_status, u.must_change_password,
-           u.created_at AS administrator_created_at
-    FROM colleges c
-    LEFT JOIN users u ON u.college_id = c.id AND u.role = 'college_admin'
-    ORDER BY c.code
+           COUNT(DISTINCT r.id) AS facility_count
+    FROM buildings b
+    LEFT JOIN users u ON u.assigned_building = b.name AND u.role = 'college_admin'
+    LEFT JOIN rooms r ON r.building = b.name
+    GROUP BY b.id, b.name, b.status, b.created_at,
+             u.id, u.assigned_building, u.school_id, u.full_name, u.email,
+             u.status, u.must_change_password
+    ORDER BY b.name
   `);
-  return colleges;
+  return { buildings };
 }
 
 async function renderDashboard(req, res, options = {}) {
-  const colleges = await loadDashboardData();
+  const data = await loadDashboardData();
   res.set("Cache-Control", "no-store");
   return res.render("system-admin/dashboard", {
     title: "System Administration",
-    colleges,
+    buildings: data.buildings,
     resetResult: options.resetResult || null
   });
 }
@@ -46,138 +47,201 @@ router.get("/system-admin", async (req, res, next) => {
   catch (err) { next(err); }
 });
 
-// Create one College Administrator account for a college. Inactive accounts still
-// occupy the college's single administrator slot; reactivate or update that account.
-router.post("/system-admin/college-admins", async (req, res, next) => {
-  let connection;
+// Add a building to the campus directory.
+router.post("/system-admin/buildings", async (req, res, next) => {
   try {
-    const collegeId = Number(req.body.college_id);
-    const schoolId = String(req.body.school_id || "").trim();
-    const fullName = String(req.body.full_name || "").trim();
-    const email = String(req.body.email || "").trim().toLowerCase();
-    if (!Number.isInteger(collegeId) || collegeId <= 0 || !/^[A-Za-z0-9_-]{2,30}$/.test(schoolId) || fullName.length < 2 || fullName.length > 150 || !isAdminEmail(email)) {
-      req.flash("error", !isAdminEmail(email) ? adminEmailMessage() : "Please provide a valid college, full name, and Gmail or CSPC email.");
+    const name = String(req.body.name || "").trim().replace(/\s+/g, " ");
+    if (name.length < 2 || name.length > 100) {
+      req.flash("error", "Building name must be between 2 and 100 characters.");
       return res.redirect("/system-admin");
     }
-
-    connection = await db.getConnection();
-    await connection.beginTransaction();
-    const [collegeRows] = await connection.execute("SELECT id, code FROM colleges WHERE id=? LIMIT 1 FOR UPDATE", [collegeId]);
-    if (!collegeRows.length) { await connection.rollback(); req.flash("error", "College not found."); return res.redirect("/system-admin"); }
-    const [existingCollegeAdmin] = await connection.execute("SELECT id FROM users WHERE college_id=? AND role='college_admin' LIMIT 1 FOR UPDATE", [collegeId]);
-    if (existingCollegeAdmin.length) { await connection.rollback(); req.flash("error", `A College Administrator account already exists for ${collegeRows[0].code}. Update or reactivate that account instead.`); return res.redirect("/system-admin"); }
-    const [duplicates] = await connection.execute("SELECT id FROM users WHERE school_id=? OR email=? LIMIT 1", [schoolId, email]);
-    if (duplicates.length) { await connection.rollback(); req.flash("error", "That School ID or email is already registered."); return res.redirect("/system-admin"); }
-
-    const temp = temporaryPassword();
-    const hash = await bcrypt.hash(temp, 12);
-    const [created] = await connection.execute(`
-      INSERT INTO users (school_id, full_name, email, password_hash, role, status, must_change_password, college_id, terms_accepted_at)
-      VALUES (?, ?, ?, ?, 'college_admin', 'Active', TRUE, ?, CURRENT_TIMESTAMP)
-    `, [schoolId, fullName, email, hash, collegeId]);
-    await writeAudit(connection, {
-      userId: req.session.user.id, action: "CREATE_COLLEGE_ADMIN", entityType: "user",
-      entityId: String(created.insertId), details: `Created College Administrator ${schoolId} for ${collegeRows[0].code}`,
-      req, collegeId
+    const [result] = await db.execute(
+      "INSERT INTO buildings (name, status) VALUES (?, 'Active')", [name]
+    );
+    await writeAudit(db, {
+      userId: req.session.user.id, action: "CREATE_BUILDING",
+      entityType: "building", entityId: result.insertId,
+      details: `Added building ${name}`, req
     });
-    await connection.commit();
-    return renderDashboard(req, res, { resetResult: { school_id: schoolId, full_name: fullName, password: temp, notice: "Account created. Share this temporary password securely; it is shown only once." } });
+    req.flash("success", `${name} added to the building directory.`);
+    res.redirect("/system-admin");
   } catch (err) {
-    if (connection) { try { await connection.rollback(); } catch (_) {} }
+    if (err.code === "ER_DUP_ENTRY") {
+      req.flash("error", "That building name is already registered.");
+      return res.redirect("/system-admin");
+    }
     next(err);
-  } finally { if (connection) connection.release(); }
+  }
 });
 
-router.post("/system-admin/college-admins/:id/update", async (req, res, next) => {
-  let connection;
+// Rename a building and keep its facilities and administrator assignment linked.
+router.post("/system-admin/buildings/:id/rename", async (req, res, next) => {
+  const connection = await db.getConnection();
   try {
     const id = Number(req.params.id);
-    const collegeId = Number(req.body.college_id);
-    const fullName = String(req.body.full_name || "").trim();
-    const email = String(req.body.email || "").trim().toLowerCase();
-    if (!Number.isInteger(id) || id <= 0 || !Number.isInteger(collegeId) || collegeId <= 0 || fullName.length < 2 || fullName.length > 150 || !isAdminEmail(email)) {
-      req.flash("error", "Please provide a valid college, full name, and CSPC email.");
+    const name = String(req.body.name || "").trim().replace(/\s+/g, " ");
+    if (!Number.isInteger(id) || id <= 0 || name.length < 2 || name.length > 100) {
+      req.flash("error", "Enter a valid building name.");
       return res.redirect("/system-admin");
     }
-    connection = await db.getConnection();
     await connection.beginTransaction();
-    const [targetRows] = await connection.execute("SELECT id, school_id, college_id FROM users WHERE id=? AND role='college_admin' LIMIT 1 FOR UPDATE", [id]);
-    const [collegeRows] = await connection.execute("SELECT id, code FROM colleges WHERE id=? LIMIT 1", [collegeId]);
-    if (!targetRows.length || !collegeRows.length) { await connection.rollback(); req.flash("error", "College Administrator or college not found."); return res.redirect("/system-admin"); }
-    const [conflicts] = await connection.execute("SELECT id FROM users WHERE role='college_admin' AND college_id=? AND id<>? LIMIT 1 FOR UPDATE", [collegeId, id]);
-    if (conflicts.length) { await connection.rollback(); req.flash("error", "That college already has a College Administrator account."); return res.redirect("/system-admin"); }
-    const [duplicates] = await connection.execute("SELECT id FROM users WHERE email=? AND id<>? LIMIT 1", [email, id]);
-    if (duplicates.length) { await connection.rollback(); req.flash("error", "That email address is already in use."); return res.redirect("/system-admin"); }
-    await connection.execute("UPDATE users SET full_name=?, email=?, college_id=? WHERE id=?", [fullName, email, collegeId, id]);
-    await writeAudit(connection, {
-      userId: req.session.user.id, action: "UPDATE_COLLEGE_ADMIN", entityType: "user", entityId: String(id),
-      details: `Updated College Administrator ${targetRows[0].school_id}; assigned college ${collegeRows[0].code}`,
-      req, collegeId
-    });
+    const [rows] = await connection.execute("SELECT id, name FROM buildings WHERE id = ? FOR UPDATE", [id]);
+    if (!rows.length) throw Object.assign(new Error("Building not found."), { code: "BUILDING_NOT_FOUND" });
+    const oldName = rows[0].name;
+    if (oldName !== name) {
+      await connection.execute("UPDATE buildings SET name = ? WHERE id = ?", [name, id]);
+      await connection.execute("UPDATE rooms SET building = ? WHERE building = ?", [name, oldName]);
+      await connection.execute("UPDATE users SET assigned_building = ? WHERE assigned_building = ?", [name, oldName]);
+    }
     await connection.commit();
-    req.flash("success", "College Administrator details updated.");
-    return res.redirect("/system-admin");
+    await writeAudit(db, {
+      userId: req.session.user.id, action: "RENAME_BUILDING",
+      entityType: "building", entityId: id,
+      details: `Renamed building ${oldName} to ${name}`, req
+    });
+    req.flash("success", "Building name updated. Existing facilities and administrator assignment were retained.");
+    res.redirect("/system-admin");
   } catch (err) {
-    if (connection) { try { await connection.rollback(); } catch (_) {} }
+    try { await connection.rollback(); } catch (_) {}
+    if (err.code === "ER_DUP_ENTRY") {
+      req.flash("error", "That building name is already in use.");
+      return res.redirect("/system-admin");
+    }
+    if (err.code === "BUILDING_NOT_FOUND") {
+      req.flash("error", err.message);
+      return res.redirect("/system-admin");
+    }
     next(err);
-  } finally { if (connection) connection.release(); }
+  } finally { connection.release(); }
 });
 
-router.post("/system-admin/college-admins/:id/status", async (req, res, next) => {
-  let connection;
+// Deactivation is allowed only when no facilities or administrator are assigned.
+router.post("/system-admin/buildings/:id/status", async (req, res, next) => {
   try {
     const id = Number(req.params.id);
     const status = String(req.body.status || "");
     if (!Number.isInteger(id) || id <= 0 || !["Active", "Inactive"].includes(status)) {
-      req.flash("error", "Invalid account or status.");
+      req.flash("error", "Invalid building or status.");
       return res.redirect("/system-admin");
     }
-    connection = await db.getConnection();
-    await connection.beginTransaction();
-    const [rows] = await connection.execute("SELECT id, school_id, college_id FROM users WHERE id=? AND role='college_admin' LIMIT 1 FOR UPDATE", [id]);
-    if (!rows.length) { await connection.rollback(); req.flash("error", "College Administrator not found."); return res.redirect("/system-admin"); }
-    await connection.execute("UPDATE users SET status=? WHERE id=?", [status, id]);
-    if (status === "Inactive") {
-      try { await connection.execute("DELETE FROM sessions WHERE data LIKE ?", [`%"user":{"id":${id},%`]); } catch (_) {}
+    const [rows] = await db.execute("SELECT id, name FROM buildings WHERE id = ? LIMIT 1", [id]);
+    if (!rows.length) {
+      req.flash("error", "Building not found.");
+      return res.redirect("/system-admin");
     }
-    await writeAudit(connection, {
-      userId: req.session.user.id, action: status === "Inactive" ? "DEACTIVATE_COLLEGE_ADMIN" : "REACTIVATE_COLLEGE_ADMIN",
-      entityType: "user", entityId: String(id), details: `${status} College Administrator ${rows[0].school_id}`,
-      req, collegeId: rows[0].college_id
+    const building = rows[0];
+    if (status === "Inactive") {
+      const [[usage]] = await db.execute(`
+        SELECT
+          (SELECT COUNT(*) FROM rooms WHERE building = ?) AS facilities,
+          (SELECT COUNT(*) FROM users WHERE assigned_building = ? AND role = 'college_admin') AS administrators
+      `, [building.name, building.name]);
+      if (Number(usage.facilities) || Number(usage.administrators)) {
+        req.flash("error", "This building cannot be deactivated while it has facilities or an assigned administrator. Reassign or remove those records first.");
+        return res.redirect("/system-admin");
+      }
+    }
+    await db.execute("UPDATE buildings SET status = ? WHERE id = ?", [status, id]);
+    await writeAudit(db, {
+      userId: req.session.user.id, action: "CHANGE_BUILDING_STATUS",
+      entityType: "building", entityId: id,
+      details: `Changed ${building.name} status to ${status}`, req
     });
-    await connection.commit();
-    req.flash("success", `College Administrator account ${status.toLowerCase()}.`);
-    return res.redirect("/system-admin");
-  } catch (err) {
-    if (connection) { try { await connection.rollback(); } catch (_) {} }
-    next(err);
-  } finally { if (connection) connection.release(); }
+    req.flash("success", `${building.name} is now ${status}.`);
+    res.redirect("/system-admin");
+  } catch (err) { next(err); }
 });
 
-router.post("/system-admin/college-admins/:id/reset-password", async (req, res, next) => {
-  let connection;
+// Create exactly one Building Administrator for an active building.
+router.post("/system-admin/buildings/:buildingId/admin", async (req, res, next) => {
+  try {
+    const buildingId = Number(req.params.buildingId);
+    const schoolId = String(req.body.school_id || "").trim();
+    const fullName = String(req.body.full_name || "").trim();
+    const email = String(req.body.email || "").trim().toLowerCase();
+    if (!Number.isInteger(buildingId) || buildingId <= 0 || !/^[A-Za-z0-9_-]{2,30}$/.test(schoolId) ||
+        fullName.length < 2 || fullName.length > 150 || !isAdminEmail(email)) {
+      req.flash("error", !isAdminEmail(email) ? adminEmailMessage() : "Please enter valid Building Administrator details.");
+      return res.redirect("/system-admin");
+    }
+    const [buildingRows] = await db.execute(
+      "SELECT id, name FROM buildings WHERE id = ? AND status = 'Active' LIMIT 1", [buildingId]
+    );
+    if (!buildingRows.length) {
+      req.flash("error", "Select an active building before creating its administrator.");
+      return res.redirect("/system-admin");
+    }
+    const building = buildingRows[0];
+    const [existing] = await db.execute("SELECT id FROM users WHERE assigned_building = ? LIMIT 1", [building.name]);
+    if (existing.length) {
+      req.flash("error", `${building.name} already has an administrator account. Inactive accounts still occupy the slot.`);
+      return res.redirect("/system-admin");
+    }
+    const password = temporaryPassword();
+    const passwordHash = await bcrypt.hash(password, 12);
+    const [result] = await db.execute(`
+      INSERT INTO users
+        (school_id, full_name, email, password_hash, role, status, must_change_password, college_id, assigned_building)
+      VALUES (?, ?, ?, ?, 'college_admin', 'Active', TRUE, NULL, ?)
+    `, [schoolId, fullName, email, passwordHash, building.name]);
+    await writeAudit(db, {
+      userId: req.session.user.id, action: "CREATE_BUILDING_ADMIN",
+      entityType: "user", entityId: result.insertId,
+      details: `Created Building Administrator for ${building.name}`, req
+    });
+    await renderDashboard(req, res, {
+      resetResult: { notice: `Building Administrator created for ${building.name}`, full_name: fullName, school_id: schoolId, password }
+    });
+  } catch (err) {
+    if (err.code === "ER_DUP_ENTRY") {
+      req.flash("error", "The school ID, email, or building assignment is already in use.");
+      return res.redirect("/system-admin");
+    }
+    next(err);
+  }
+});
+
+router.post("/system-admin/admins/:id/status", async (req, res, next) => {
   try {
     const id = Number(req.params.id);
-    if (!Number.isInteger(id) || id <= 0) { req.flash("error", "Invalid account."); return res.redirect("/system-admin"); }
-    connection = await db.getConnection();
-    await connection.beginTransaction();
-    const [rows] = await connection.execute("SELECT id, school_id, full_name, college_id FROM users WHERE id=? AND role='college_admin' LIMIT 1 FOR UPDATE", [id]);
-    if (!rows.length) { await connection.rollback(); req.flash("error", "College Administrator not found."); return res.redirect("/system-admin"); }
-    const temp = temporaryPassword();
-    const hash = await bcrypt.hash(temp, 12);
-    await connection.execute("UPDATE users SET password_hash=?, must_change_password=TRUE WHERE id=?", [hash, id]);
-    try { await connection.execute("DELETE FROM sessions WHERE data LIKE ?", [`%"user":{"id":${id},%`]); } catch (_) {}
-    await writeAudit(connection, {
-      userId: req.session.user.id, action: "RESET_COLLEGE_ADMIN_PASSWORD", entityType: "user", entityId: String(id),
-      details: `Reset password for College Administrator ${rows[0].school_id}; password change required at next login`,
-      req, collegeId: rows[0].college_id
-    });
-    await connection.commit();
-    return renderDashboard(req, res, { resetResult: { school_id: rows[0].school_id, full_name: rows[0].full_name, password: temp, notice: "Temporary password generated. It is shown only once; the administrator must change it at next login." } });
-  } catch (err) {
-    if (connection) { try { await connection.rollback(); } catch (_) {} }
-    next(err);
-  } finally { if (connection) connection.release(); }
+    const status = String(req.body.status || "");
+    if (!Number.isInteger(id) || id <= 0 || !["Active", "Inactive"].includes(status)) {
+      req.flash("error", "Invalid administrator or account status.");
+      return res.redirect("/system-admin");
+    }
+    const [rows] = await db.execute("SELECT id, assigned_building, role FROM users WHERE id = ? LIMIT 1", [id]);
+    if (!rows.length || rows[0].role !== "college_admin" || !rows[0].assigned_building) {
+      req.flash("error", "Building Administrator account not found.");
+      return res.redirect("/system-admin");
+    }
+    await db.execute("UPDATE users SET status = ? WHERE id = ?", [status, id]);
+    await writeAudit(db, { userId: req.session.user.id, action: "CHANGE_BUILDING_ADMIN_STATUS", entityType: "user", entityId: id, details: `Changed ${rows[0].assigned_building} Building Administrator status to ${status}`, req });
+    req.flash("success", `${rows[0].assigned_building} administrator account is now ${status}.`);
+    res.redirect("/system-admin");
+  } catch (err) { next(err); }
+});
+
+router.post("/system-admin/admins/:id/reset-password", async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id <= 0) {
+      req.flash("error", "Invalid administrator account.");
+      return res.redirect("/system-admin");
+    }
+    const [rows] = await db.execute("SELECT id, school_id, full_name, assigned_building, role FROM users WHERE id = ? LIMIT 1", [id]);
+    const admin = rows[0];
+    if (!admin || admin.role !== "college_admin" || !admin.assigned_building) {
+      req.flash("error", "Building Administrator account not found.");
+      return res.redirect("/system-admin");
+    }
+    const password = temporaryPassword();
+    const passwordHash = await bcrypt.hash(password, 12);
+    await db.execute("UPDATE users SET password_hash = ?, must_change_password = TRUE WHERE id = ?", [passwordHash, id]);
+    try { await db.execute("DELETE FROM sessions WHERE data LIKE ?", [`%\"user\":{\"id\":${id},%`]); }
+    catch (sessionErr) { console.error("Could not clear sessions after administrator password reset:", sessionErr.code || sessionErr.message); }
+    await writeAudit(db, { userId: req.session.user.id, action: "RESET_BUILDING_ADMIN_PASSWORD", entityType: "user", entityId: id, details: `Reset password for ${admin.assigned_building} Building Administrator`, req });
+    await renderDashboard(req, res, { resetResult: { notice: `Temporary password for ${admin.assigned_building}`, full_name: admin.full_name, school_id: admin.school_id, password } });
+  } catch (err) { next(err); }
 });
 
 module.exports = router;

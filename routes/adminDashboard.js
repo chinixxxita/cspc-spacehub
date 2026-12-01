@@ -1,34 +1,38 @@
 const express = require("express");
 const db = require("../config/db");
-const { requireCollegeAdmin } = require("../middleware/college");
+const { requireBuildingAdmin } = require("../middleware/college");
 
 const router = express.Router();
 
-// College-scoped College Administrator dashboard. Mounted in app.js BEFORE routes/dashboard.js:
-// admins are handled here (their own college's numbers only); everyone else falls
-// through (next) to the existing student/faculty dashboard.
+// Building Administrators see only activity for facilities in their assigned building.
 router.get("/dashboard", (req, res, next) => {
-  const u = req.session.user;
-  if (!u || u.role !== "college_admin") return next();
+  const user = req.session.user;
+  if (!user || user.role !== "college_admin") return next();
 
-  requireCollegeAdmin(req, res, async (err) => {
+  requireBuildingAdmin(req, res, async (err) => {
     if (err) return next(err);
     try {
-      const cid = req.college.id;
+      const building = req.building.name;
 
       const [[counts]] = await db.execute(
         `SELECT SUM(r.status = 'Pending') AS pending, SUM(r.status = 'Approved') AS approved
          FROM reservations r JOIN rooms rm ON rm.id = r.room_id
-         WHERE rm.college_id = ?`, [cid]);
+         WHERE rm.building = ?`, [building]);
 
       const [[rooms]] = await db.execute(
         `SELECT COUNT(*) AS total, SUM(type = 'Room') AS regular_rooms, SUM(type = 'Laboratory') AS laboratories
-         FROM rooms WHERE college_id = ?`, [cid]);
+         FROM rooms WHERE building = ?`, [building]);
 
-      // Users who belong to this college (students and faculty).
       const [[users]] = await db.execute(
-        `SELECT COUNT(*) AS total, SUM(role = 'student') AS students, SUM(role = 'faculty') AS faculty
-         FROM users WHERE college_id = ? AND status = 'Active' AND role IN ('student', 'faculty')`, [cid]);
+        `SELECT COUNT(DISTINCT u.id) AS total,
+                COUNT(DISTINCT CASE WHEN u.role = 'student' THEN u.id END) AS students,
+                COUNT(DISTINCT CASE WHEN u.role = 'faculty' THEN u.id END) AS faculty
+         FROM users u
+         JOIN reservations r ON r.user_id = u.id
+         JOIN rooms rm ON rm.id = r.room_id
+         WHERE u.status = 'Active' AND u.role IN ('student', 'faculty')
+           AND rm.building = ?`,
+        [building]);
 
       const [pending] = await db.execute(
         `SELECT r.id, r.reference_no, u.full_name, u.role, rm.name AS room_name,
@@ -38,9 +42,9 @@ router.get("/dashboard", (req, res, next) => {
          FROM reservations r
          JOIN users u ON u.id = r.user_id
          JOIN rooms rm ON rm.id = r.room_id
-         WHERE rm.college_id = ? AND r.status = 'Pending'
+         WHERE rm.building = ? AND r.status = 'Pending'
          ORDER BY r.created_at ASC
-         LIMIT 8`, [cid]);
+         LIMIT 8`, [building]);
 
       res.render("admin/dashboard", { title: "Dashboard", counts, rooms, users, pending });
     } catch (e) { next(e); }

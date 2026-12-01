@@ -1,30 +1,74 @@
 <section>
-  <div class="page-heading"><div><div class="eyebrow">ADMINISTRATION</div><h1><%= room ? 'Edit Facility' : 'Add Facility' %></h1><p>Keep room and laboratory information accurate for reservation decisions.</p></div></div>
-  <form class="card form-card" action="/admin/rooms/save" method="post"><input type="hidden" name="_csrf" value="<%= csrfToken() %>">
+  <div class="page-heading">
+    <div>
+      <div class="eyebrow">ADMINISTRATION</div>
+      <h1><%= room ? 'Edit Facility' : 'Add Facility' %></h1>
+      <p>Manage a facility assigned to <strong><%= assignedBuilding %></strong>.</p>
+    </div>
+  </div>
+  <form class="card form-card" action="/admin/rooms/save" method="post">
+    <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
     <% if (room) { %><input type="hidden" name="id" value="<%= room.id %>"><% } %>
-    <label>Facility Name *</label><input name="name" required value="<%= room ? room.name : '' %>" placeholder="e.g. Computer Laboratory 3">
-    <div class="two-col"><div><label>Type *</label><select name="type"><option <%= room && room.type==='Room'?'selected':'' %>>Room</option><option <%= room && room.type==='Laboratory'?'selected':'' %>>Laboratory</option></select></div><div><label>Capacity *</label><input type="number" name="capacity" min="1" required value="<%= room ? room.capacity : '' %>"></div></div>
-    <div class="two-col">
-  <div>
-    <label for="building">Building *</label>
-    <select name="building" id="building" required>
-      <option value="">Select building</option>
-      <% buildingOptions.forEach(building => { %>
-        <option value="<%= building %>" <%= room && room.building === building ? 'selected' : '' %>>
-          <%= building %>
+
+    <label for="college_id">Owning College *</label>
+    <select id="college_id" name="college_id" required>
+      <option value="">Select owning college</option>
+      <% colleges.forEach(college => { %>
+        <option value="<%= college.id %>" <%= room && Number(room.college_id) === Number(college.id) ? 'selected' : '' %>>
+          <%= college.code %> — <%= college.name %>
         </option>
       <% }) %>
     </select>
-  </div>
-  <div>
-    <label for="floor">Floor</label>
-    <input name="floor" id="floor" value="<%= room ? room.floor || '' : '' %>">
-  </div>
-</div>
-    <div class="check-row"><label class="check"><input type="checkbox" name="air_conditioned" <%= room && room.air_conditioned ? 'checked':'' %>> Air-conditioned</label><label class="check"><input type="checkbox" name="has_computers" id="hasComputers" <%= room && room.has_computers ? 'checked':'' %>> Has computers</label></div>
-    <label>Computer Count</label><input type="number" name="computer_count" min="0" value="<%= room ? room.computer_count : 0 %>">
-    <label>Description</label><textarea name="description" rows="4"><%= room ? room.description || '' : '' %></textarea>
-    <label>Status</label><select name="status"><option>Available</option><option <%= room && room.status==='Unavailable'?'selected':'' %>>Unavailable</option><option <%= room && room.status==='Maintenance'?'selected':'' %>>Maintenance</option></select>
-    <div class="form-footer"><a class="button-link-dark" href="/admin/rooms">Cancel</a><button class="primary" type="submit">Save Facility</button></div>
+
+    <label for="facility-name">Facility Name *</label>
+    <input id="facility-name" name="name" required maxlength="100" value="<%= room ? room.name : '' %>" placeholder="e.g. Computer Laboratory 3">
+
+    <div class="two-col">
+      <div>
+        <label for="type">Type *</label>
+        <select id="type" name="type">
+          <option value="Room" <%= !room || room.type === 'Room' ? 'selected' : '' %>>Room</option>
+          <option value="Laboratory" <%= room && room.type === 'Laboratory' ? 'selected' : '' %>>Laboratory</option>
+        </select>
+      </div>
+      <div>
+        <label for="capacity">Capacity *</label>
+        <input id="capacity" type="number" name="capacity" min="1" required value="<%= room ? room.capacity : '' %>">
+      </div>
+    </div>
+
+    <div class="two-col">
+      <div>
+        <label for="building">Assigned Building</label>
+        <input id="building" value="<%= assignedBuilding %>" readonly>
+        <input type="hidden" name="building" value="<%= assignedBuilding %>">
+      </div>
+      <div>
+        <label for="floor">Floor</label>
+        <input name="floor" id="floor" value="<%= room ? room.floor || '' : '' %>">
+      </div>
+    </div>
+
+    <div class="check-row">
+      <label class="check"><input type="checkbox" name="air_conditioned" <%= room && room.air_conditioned ? 'checked' : '' %>> Air-conditioned</label>
+      <label class="check"><input type="checkbox" name="has_computers" id="hasComputers" <%= room && room.has_computers ? 'checked' : '' %>> Has computers</label>
+    </div>
+    <label for="computer_count">Computer Count</label>
+    <input id="computer_count" type="number" name="computer_count" min="0" value="<%= room ? room.computer_count : 0 %>">
+
+    <label for="description">Description</label>
+    <textarea id="description" name="description" rows="4"><%= room ? room.description || '' : '' %></textarea>
+
+    <label for="status">Status</label>
+    <select id="status" name="status">
+      <option value="Available" <%= !room || room.status === 'Available' ? 'selected' : '' %>>Available</option>
+      <option value="Unavailable" <%= room && room.status === 'Unavailable' ? 'selected' : '' %>>Unavailable</option>
+      <option value="Maintenance" <%= room && room.status === 'Maintenance' ? 'selected' : '' %>>Maintenance</option>
+    </select>
+
+    <div class="form-footer">
+      <a class="button-link-dark" href="/admin/rooms">Cancel</a>
+      <button class="primary" type="submit">Save Facility</button>
+    </div>
   </form>
 </section>

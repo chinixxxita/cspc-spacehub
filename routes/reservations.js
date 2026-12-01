@@ -82,7 +82,7 @@ function makeBlocks(rows, maintenanceRows = []) {
 router.get("/new",async(req,res,next)=>{
   try{
     // Facilities of every college can be booked. The requester's own college is listed
-    // first; each request is reviewed only by the administrator of the facility's college.
+    // first; each request is reviewed only by the administrator assigned to the facility's building.
     const [colleges]=await db.execute(`SELECT id,code,name FROM colleges ORDER BY (id=?) DESC,name`,[req.session.user.college_id||0]);
     const [rooms]=await db.execute(`SELECT rm.id,rm.name,rm.type,rm.building,rm.floor,rm.capacity,rm.air_conditioned,rm.has_computers,rm.computer_count,rm.description,rm.college_id,c.code AS college_code,c.name AS college_name FROM rooms rm JOIN colleges c ON c.id=rm.college_id WHERE rm.status='Available' ORDER BY (rm.college_id=?) DESC,c.code,rm.type,rm.name`,[req.session.user.college_id||0]);
     const form = req.session.reservationDraft || {};
@@ -150,7 +150,7 @@ router.post("/submit", reservationWriteLimiter, async(req,res,next)=>{
     if(hasStarted(reservation_date,start_time)){req.flash("error","That start time has already passed. Please choose a later time.");return res.redirect("/reservations/new");}
     if(String(purpose_details).trim().length<5||String(purpose_details).trim().length>1000){req.flash("error","Purpose details must be between 5 and 1000 characters.");return res.redirect("/reservations/new");}
     await c.beginTransaction();
-    const [rooms]=await c.execute(`SELECT id,capacity,type,status,college_id FROM rooms WHERE id=? LIMIT 1`,[room_id]);
+    const [rooms]=await c.execute(`SELECT id,capacity,type,status,college_id,building FROM rooms WHERE id=? LIMIT 1`,[room_id]);
     if(!rooms.length||rooms[0].status!=="Available"){await c.rollback();req.flash("error","The selected facility is no longer available.");return res.redirect("/reservations/new");}
     const room=rooms[0];
     if (!college_id || String(room.college_id) !== String(college_id)) { await c.rollback(); req.flash("error","The selected facility does not belong to the selected college. Please try again."); return res.redirect("/reservations/new"); }
@@ -172,8 +172,8 @@ router.post("/submit", reservationWriteLimiter, async(req,res,next)=>{
     const [reservationInsert] = await c.execute(`INSERT INTO reservations(reference_no,user_id,room_id,reservation_date,start_time,end_time,purpose,purpose_details,number_of_users,status) VALUES(?,?,?,?,?,?,?,?,?,'Pending')`,[referenceNo,req.session.user.id,room_id,reservation_date,start_time,end_time,purpose,finalDetails,users]);
     await writeAudit(c, { userId:req.session.user.id, action:"SUBMIT_RESERVATION", entityType:"reservation", entityId:reservationInsert.insertId, details:`Submitted ${referenceNo} for room ${room_id} on ${reservation_date} ${start_time}-${end_time}`, req, collegeId: room.college_id });
 
-    // Notify the active administrators of the facility's college (and only them).
-    const [admins] = await c.execute(`SELECT id FROM users WHERE role='college_admin' AND status='Active' AND college_id=?`, [room.college_id]);
+    // Notify the active Building Administrator assigned to the facility's building.
+    const [admins] = await c.execute(`SELECT id FROM users WHERE role='college_admin' AND status='Active' AND assigned_building=?`, [room.building]);
     const [requesterRows] = await c.execute(`SELECT full_name FROM users WHERE id=? LIMIT 1`, [req.session.user.id]);
     const requesterName = requesterRows[0]?.full_name || 'A user';
     const [roomRows] = await c.execute(`SELECT name FROM rooms WHERE id=? LIMIT 1`, [room_id]);
@@ -208,7 +208,7 @@ router.post("/:id/cancel", requireAuth, async (req, res, next) => {
     await connection.beginTransaction();
     const [rows] = await connection.execute(
       `SELECT r.id, r.reference_no, r.user_id, r.status, r.reservation_date, r.start_time,
-              rm.name AS room_name, rm.college_id
+              rm.name AS room_name, rm.college_id, rm.building
        FROM reservations r
        JOIN rooms rm ON rm.id = r.room_id
        WHERE r.id = ? AND r.user_id = ?
@@ -237,8 +237,8 @@ router.post("/:id/cancel", requireAuth, async (req, res, next) => {
     );
     await writeAudit(connection, { userId:req.session.user.id, action:"CANCEL_RESERVATION", entityType:"reservation", entityId:r.id, details:`Cancelled ${r.reference_no}`, req, collegeId: r.college_id });
     const [admins] = await connection.execute(
-      `SELECT id FROM users WHERE role='college_admin' AND status='Active' AND college_id=?`,
-      [r.college_id]
+      `SELECT id FROM users WHERE role='college_admin' AND status='Active' AND assigned_building=?`,
+      [r.building]
     );
     for (const admin of admins) {
       await connection.execute(

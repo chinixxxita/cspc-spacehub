@@ -29,9 +29,11 @@ CREATE TABLE users (
   terms_accepted_at DATETIME NULL,
   must_change_password BOOLEAN NOT NULL DEFAULT FALSE,
   college_id INT UNSIGNED NULL,
+  assigned_building VARCHAR(100) NULL,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT fk_user_college FOREIGN KEY (college_id) REFERENCES colleges(id) ON DELETE RESTRICT,
-  INDEX idx_user_college (college_id, role, status)
+  INDEX idx_user_college (college_id, role, status),
+  UNIQUE KEY uq_users_assigned_building (assigned_building)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE rooms (
@@ -51,7 +53,7 @@ CREATE TABLE rooms (
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT fk_room_college FOREIGN KEY (college_id) REFERENCES colleges(id) ON DELETE RESTRICT,
   INDEX idx_room_type_status (type, status),
-  UNIQUE KEY uq_room_college_name (college_id, name),
+  UNIQUE KEY uq_room_college_building_name (college_id, building, name),
   UNIQUE KEY uq_room_checkin_token (checkin_token)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
