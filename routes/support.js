@@ -23,6 +23,151 @@ router.get("/support", requireAuth, async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
+
+// Student-facing tracking page. Identified reports are loaded from the signed-in
+// account. Anonymous reports are included only after the student supplies their
+// secret reference number; successful references are remembered in this session.
+router.get("/support/my-reports", requireAuth, async (req, res, next) => {
+  try {
+    const userId = req.session.user.id;
+    const requestedStatus = String(req.query.status || "").trim();
+    const filterStatus = STATUSES.has(requestedStatus) ? requestedStatus : "";
+    const anonymousRefs = Array.isArray(req.session.gadAnonymousRefs)
+      ? [...new Set(req.session.gadAnonymousRefs.filter(ref => /^[a-f0-9]{32}$/i.test(String(ref))))].slice(0, 20)
+      : [];
+    req.session.gadAnonymousRefs = anonymousRefs;
+
+    const [identifiedReports] = await db.execute(
+      `SELECT id, reference_no, report_type, category, status, created_at,
+              'identified' AS tracking_kind
+       FROM gad_reports
+       WHERE reporter_user_id = ? AND is_anonymous = 0
+       ORDER BY created_at DESC LIMIT 100`,
+      [userId]
+    );
+
+    let anonymousReports = [];
+    if (anonymousRefs.length) {
+      const placeholders = anonymousRefs.map(() => "?").join(",");
+      const [rows] = await db.execute(
+        `SELECT reference_no, report_type, category, status, created_at,
+                'anonymous' AS tracking_kind
+         FROM gad_reports
+         WHERE is_anonymous = 1 AND reference_no IN (${placeholders})
+         ORDER BY created_at DESC`,
+        anonymousRefs
+      );
+      anonymousReports = rows;
+    }
+
+    const allReports = [...identifiedReports, ...anonymousReports]
+      .sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+    const counts = {
+      total: allReports.length,
+      active: allReports.filter(r => ["Received", "Under Review", "Action Required"].includes(r.status)).length,
+      action_required: allReports.filter(r => r.status === "Action Required").length,
+      completed: allReports.filter(r => ["Resolved", "Closed"].includes(r.status)).length
+    };
+    const reports = (filterStatus ? allReports.filter(r => r.status === filterStatus) : allReports).slice(0, 100);
+
+    res.set("Cache-Control", "no-store");
+    res.render("support/my-reports", {
+      title: "My GAD Requests",
+      reports,
+      counts,
+      statuses: [...STATUSES],
+      filterStatus,
+      trackedAnonymousCount: anonymousReports.length
+    });
+  } catch (err) { next(err); }
+});
+
+// Anonymous tracking uses the 32-character reference as a bearer secret.
+// It is never attached to reporter_user_id; only the current session remembers it.
+router.post("/support/my-reports/track-anonymous", requireAuth, async (req, res, next) => {
+  try {
+    const reference = String(req.body.reference_no || "").trim().toLowerCase();
+    if (!/^[a-f0-9]{32}$/.test(reference)) {
+      req.flash("error", "Enter the complete 32-character reference number.");
+      return res.redirect("/support/my-reports");
+    }
+
+    const [rows] = await db.execute(
+      "SELECT reference_no FROM gad_reports WHERE reference_no = ? AND is_anonymous = 1 LIMIT 1",
+      [reference]
+    );
+    if (!rows.length) {
+      req.flash("error", "That reference could not be verified. Check the number and try again.");
+      return res.redirect("/support/my-reports");
+    }
+
+    const current = Array.isArray(req.session.gadAnonymousRefs) ? req.session.gadAnonymousRefs : [];
+    req.session.gadAnonymousRefs = [...new Set([...current, reference])].slice(-20);
+    req.session.save(err => {
+      if (err) return next(err);
+      req.flash("success", "Anonymous request added to your tracking list for this session.");
+      return res.redirect("/support/my-reports");
+    });
+  } catch (err) { next(err); }
+});
+
+// Anonymous detail access requires that the reference was verified and stored
+// in this authenticated session. The reference itself remains unlinked to a user.
+router.get("/support/my-reports/anonymous/:reference", requireAuth, async (req, res, next) => {
+  try {
+    const reference = String(req.params.reference || "").toLowerCase();
+    const tracked = Array.isArray(req.session.gadAnonymousRefs) && req.session.gadAnonymousRefs.includes(reference);
+    if (!tracked || !/^[a-f0-9]{32}$/.test(reference)) {
+      return res.status(404).render("errors/404", { title: "Not Found" });
+    }
+
+    const [rows] = await db.execute(
+      `SELECT reference_no, report_type, category, incident_or_needed_date,
+              location, description, status, created_at, updated_at
+       FROM gad_reports
+       WHERE reference_no = ? AND is_anonymous = 1 LIMIT 1`,
+      [reference]
+    );
+    if (!rows.length) return res.status(404).render("errors/404", { title: "Not Found" });
+
+    res.set("Cache-Control", "no-store");
+    res.render("support/my-report-detail", {
+      title: "Anonymous GAD Request Details",
+      report: rows[0],
+      isAnonymousTracking: true
+    });
+  } catch (err) { next(err); }
+});
+
+// An identified student can open only their own identified report.
+router.get("/support/my-reports/:id", requireAuth, async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isSafeInteger(id) || id < 1) {
+      return res.status(404).render("errors/404", { title: "Not Found" });
+    }
+
+    const [rows] = await db.execute(
+      `SELECT id, reference_no, report_type, category, incident_or_needed_date,
+              location, description, status, created_at, updated_at
+       FROM gad_reports
+       WHERE id = ? AND reporter_user_id = ? AND is_anonymous = 0
+       LIMIT 1`,
+      [id, req.session.user.id]
+    );
+    if (!rows.length) {
+      return res.status(404).render("errors/404", { title: "Not Found" });
+    }
+
+    res.set("Cache-Control", "no-store");
+    res.render("support/my-report-detail", {
+      title: "GAD Request Details",
+      report: rows[0],
+      isAnonymousTracking: false
+    });
+  } catch (err) { next(err); }
+});
+
 router.post("/support", requireAuth, async (req, res, next) => {
   try {
     const type = String(req.body.report_type || "").trim();

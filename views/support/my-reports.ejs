@@ -1,0 +1,81 @@
+<section>
+  <div class="page-heading">
+    <div>
+      <div class="eyebrow">GENDER AND DEVELOPMENT · PRIVATE TRACKING</div>
+      <h1>My GAD Requests</h1>
+      <p>Track identified requests linked to your account and anonymous requests verified with their secret reference numbers.</p>
+    </div>
+    <a class="button-link-dark" href="/support">Submit another request</a>
+  </div>
+
+  <div class="notice">
+    Identified requests appear automatically when linked to your account. Anonymous requests are never linked to your identity; enter their secret reference number below to track them. Anyone with an anonymous reference may be able to access that report, so keep it private.
+  </div>
+
+  <div class="stats" aria-label="GAD request summary">
+    <div class="card stat-card"><span>Total tracked</span><strong><%= Number(counts.total || 0) %></strong></div>
+    <div class="card stat-card"><span>In progress</span><strong><%= Number(counts.active || 0) %></strong></div>
+    <div class="card stat-card"><span>Action required</span><strong><%= Number(counts.action_required || 0) %></strong></div>
+    <div class="card stat-card"><span>Resolved / closed</span><strong><%= Number(counts.completed || 0) %></strong></div>
+  </div>
+
+  <div class="card">
+    <div class="card-heading">
+      <div><h2>Track an anonymous request</h2><p>Enter the 32-character reference number shown after anonymous submission.</p></div>
+    </div>
+    <form method="post" action="/support/my-reports/track-anonymous" class="form-card">
+      <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
+      <label for="anonymousReference">Anonymous reference number</label>
+      <div class="form-footer" style="align-items:end">
+        <input id="anonymousReference" name="reference_no" type="text" minlength="32" maxlength="32" pattern="[A-Fa-f0-9]{32}" autocomplete="off" spellcheck="false" required placeholder="Paste your 32-character reference">
+        <button class="primary" type="submit">Track request</button>
+      </div>
+    </form>
+    <p class="muted">Verified anonymous references are remembered only in this signed-in browser session. If you sign out or your session expires, enter the reference again.</p>
+  </div>
+
+  <div class="card">
+    <div class="card-heading">
+      <div><h2>Submission history</h2><p>Identified submissions and anonymous submissions you've verified are shown here.</p></div>
+      <a href="/support">Safe Space &amp; Support</a>
+    </div>
+
+    <form method="get" action="/support/my-reports" class="filter-form">
+      <label for="statusFilter">Filter by status</label>
+      <select id="statusFilter" name="status" onchange="this.form.submit()">
+        <option value="">All statuses</option>
+        <% statuses.forEach(status => { %>
+          <option value="<%= status %>" <%= filterStatus === status ? 'selected' : '' %>><%= status %></option>
+        <% }) %>
+      </select>
+      <% if (filterStatus) { %><a href="/support/my-reports">Clear filter</a><% } %>
+    </form>
+
+    <% if (!reports.length) { %>
+      <div class="dashboard-empty">
+        <h3><%= filterStatus ? 'No requests match this status' : 'No tracked requests yet' %></h3>
+        <p><%= filterStatus ? 'Try another status filter or view all tracked requests.' : 'Identified requests will appear automatically. For an anonymous request, enter its reference number above.' %></p>
+        <a class="primary" href="<%= filterStatus ? '/support/my-reports' : '/support' %>"><%= filterStatus ? 'View all requests' : 'Submit a request' %></a>
+      </div>
+    <% } else { %>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Reference</th><th>Type</th><th>Category</th><th>Tracking</th><th>Status</th><th>Submitted</th><th></th></tr></thead>
+          <tbody>
+            <% reports.forEach(report => { %>
+              <tr>
+                <td><strong><%= report.reference_no %></strong></td>
+                <td><%= report.report_type %></td>
+                <td><%= report.category %></td>
+                <td><%= report.tracking_kind === 'anonymous' ? 'Anonymous · reference verified' : 'Identified' %></td>
+                <td><span class="badge <%= report.status.toLowerCase().replace(/\s+/g, '-') %>"><%= report.status %></span></td>
+                <td><%= formatDateTime(report.created_at) %></td>
+                <td><a href="<%= report.tracking_kind === 'anonymous' ? '/support/my-reports/anonymous/' + report.reference_no : '/support/my-reports/' + report.id %>">View details</a></td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+  </div>
+</section>

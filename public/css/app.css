@@ -3114,3 +3114,258 @@ button:disabled, .primary:disabled, .secondary:disabled { box-shadow: none; }
   .dashboard-tools-card { padding:16px; }
   .status-bar { padding:7px 12px; }
 }
+
+/* =========================================
+   GAD CONFIDENTIAL REPORT DETAIL PAGE
+========================================= */
+
+.gad-detail-page {
+  width: 100%;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding-bottom: 35px;
+}
+
+.gad-detail-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 24px;
+}
+
+.gad-detail-heading h1 {
+  margin: 7px 0;
+}
+
+.gad-detail-heading p {
+  margin-bottom: 0;
+}
+
+/* Status banner */
+
+.gad-status-banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 20px 24px;
+  margin-bottom: 20px;
+  border: 1px solid var(--border-color, #e2e5e9);
+  border-radius: 12px;
+  background: var(--card-bg, #fff);
+}
+
+.gad-status-banner h2 {
+  margin: 6px 0 0;
+  font-size: 20px;
+}
+
+.gad-section-label {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  color: #64748b;
+}
+
+.gad-confidential-label {
+  display: inline-flex;
+  align-items: center;
+  padding: 7px 12px;
+  border-radius: 6px;
+  background: #fef2f2;
+  color: #991b1b;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .6px;
+}
+
+/* Cards */
+
+.gad-detail-card {
+  padding: 25px;
+  margin-bottom: 20px;
+  border: 1px solid var(--border-color, #e2e5e9);
+  border-radius: 12px;
+  background: var(--card-bg, #fff);
+}
+
+.gad-card-heading {
+  margin-bottom: 22px;
+}
+
+.gad-card-heading h2 {
+  margin: 6px 0;
+  font-size: 19px;
+}
+
+.gad-card-heading p {
+  margin: 5px 0 0;
+  font-size: 13px;
+}
+
+/* Information grid */
+
+.gad-information-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 30px;
+}
+
+.gad-information-item {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--border-color, #e9edf1);
+  min-width: 0;
+}
+
+.gad-information-item span {
+  color: #64748b;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.gad-information-item strong {
+  color: var(--text-color, #1e293b);
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* Confidential description */
+
+.gad-description-box {
+  padding: 22px;
+  border: 1px solid #e2e8f0;
+  border-radius: 9px;
+  background: #f8fafc;
+  color: #334155;
+  font-size: 14px;
+  line-height: 1.8;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Reviewer form */
+
+.gad-form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin-bottom: 22px;
+}
+
+.gad-form-field label {
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--text-color, #1e293b);
+}
+
+.gad-form-field label span {
+  color: #dc2626;
+}
+
+.gad-form-field select,
+.gad-form-field textarea {
+  width: 100%;
+  max-width: 100%;
+  padding: 12px 14px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: var(--card-bg, #fff);
+  color: var(--text-color, #1e293b);
+  font: inherit;
+  font-size: 14px;
+}
+
+.gad-form-field textarea {
+  resize: vertical;
+  min-height: 130px;
+  line-height: 1.6;
+}
+
+.gad-form-field select:focus,
+.gad-form-field textarea:focus {
+  outline: none;
+  border-color: #64748b;
+  box-shadow: 0 0 0 3px rgba(100, 116, 139, .12);
+}
+
+.gad-review-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 18px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border-color, #e2e5e9);
+}
+
+.gad-audit-notice {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #64748b;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+/* Privacy notice */
+
+.gad-privacy-notice {
+  padding: 17px 20px;
+  border: 1px solid #e2e8f0;
+  border-radius: 9px;
+  background: #f8fafc;
+}
+
+.gad-privacy-notice strong {
+  display: block;
+  margin-bottom: 6px;
+  color: #334155;
+  font-size: 13px;
+}
+
+.gad-privacy-notice p {
+  margin: 0;
+  color: #64748b;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+/* Mobile layout */
+
+@media (max-width: 650px) {
+  .gad-detail-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .gad-detail-heading > a {
+    align-self: flex-start;
+  }
+
+  .gad-detail-card {
+    padding: 18px;
+  }
+
+  .gad-information-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .gad-status-banner {
+    padding: 17px;
+  }
+
+  .gad-review-footer {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .gad-review-footer button {
+    width: 100%;
+  }
+}

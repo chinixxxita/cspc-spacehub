@@ -1,0 +1,94 @@
+<section class="gad-request-detail-page">
+  <style>
+    .gad-request-detail-page { max-width: 1100px; margin: 0 auto; }
+    .gad-detail-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:18px; margin-bottom:20px; }
+    .gad-detail-heading h1 { margin:4px 0 6px; }
+    .gad-detail-eyebrow { font-size:.72rem; font-weight:700; letter-spacing:.09em; color:#64748b; }
+    .gad-detail-reference { color:#64748b; font-size:.9rem; margin:0; }
+    .gad-detail-reference strong { color:#1e293b; font-family:ui-monospace, SFMono-Regular, Menlo, monospace; overflow-wrap:anywhere; }
+    .gad-detail-back { flex:0 0 auto; }
+    .gad-detail-notice { margin-bottom:18px; }
+    .gad-detail-status { display:flex; align-items:center; justify-content:space-between; gap:18px; padding:20px 22px; margin-bottom:18px; border:1px solid #dbe4f0; border-radius:14px; background:#fff; }
+    .gad-detail-status h2 { margin:0 0 5px; font-size:1.05rem; }
+    .gad-detail-status p { margin:0; color:#64748b; font-size:.9rem; }
+    .gad-detail-status .badge { white-space:nowrap; }
+    .gad-detail-card { padding:22px; margin-bottom:18px; border:1px solid #e2e8f0; border-radius:14px; background:#fff; }
+    .gad-detail-card-title { margin:0 0 18px; font-size:1.08rem; }
+    .gad-detail-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px 24px; margin:0; }
+    .gad-detail-field { min-width:0; padding-bottom:14px; border-bottom:1px solid #eef2f7; }
+    .gad-detail-field dt { margin:0 0 6px; color:#64748b; font-size:.78rem; font-weight:700; text-transform:uppercase; letter-spacing:.045em; }
+    .gad-detail-field dd { margin:0; color:#1e293b; font-size:.95rem; line-height:1.55; overflow-wrap:anywhere; }
+    .gad-detail-field-wide { grid-column:1 / -1; }
+    .gad-detail-description { padding:18px; border:1px solid #e2e8f0; border-radius:10px; background:#f8fafc; color:#334155; line-height:1.75; white-space:pre-wrap; overflow-wrap:anywhere; }
+    .gad-detail-privacy { display:flex; align-items:flex-start; gap:10px; color:#64748b; font-size:.85rem; line-height:1.55; margin:4px 2px 0; }
+    @media (max-width:700px) {
+      .gad-detail-heading { flex-direction:column; }
+      .gad-detail-back { width:100%; text-align:center; }
+      .gad-detail-status { align-items:flex-start; flex-direction:column; }
+      .gad-detail-grid { grid-template-columns:1fr; gap:14px; }
+      .gad-detail-field-wide { grid-column:auto; }
+      .gad-detail-card { padding:17px; }
+    }
+  </style>
+
+  <header class="gad-detail-heading">
+    <div>
+      <div class="gad-detail-eyebrow">CONFIDENTIAL GAD RECORD</div>
+      <h1>GAD Request Details</h1>
+      <p class="gad-detail-reference">Reference number: <strong><%= report.reference_no %></strong></p>
+    </div>
+    <a class="button-link-dark gad-detail-back" href="/support/my-reports">Back to My GAD Requests</a>
+  </header>
+
+  <div class="notice gad-detail-notice">
+    <% if (isAnonymousTracking) { %>
+      This is an anonymous submission. It remains unlinked to your student account. Access is available because you verified its secret reference number in this session. Keep that reference private.
+    <% } else { %>
+      This is an identified submission associated with your student account. Only your own identified submission is available through this page.
+    <% } %>
+  </div>
+
+  <section class="gad-detail-status" aria-label="Current request status">
+    <div>
+      <h2>Current request status</h2>
+      <p>Latest status recorded by the authorized GAD review team.</p>
+    </div>
+    <span class="badge <%= report.status.toLowerCase().replace(/\s+/g, '-') %>"><%= report.status %></span>
+  </section>
+
+  <section class="gad-detail-card" aria-labelledby="gad-submission-info-title">
+    <h2 class="gad-detail-card-title" id="gad-submission-info-title">Submission information</h2>
+    <dl class="gad-detail-grid">
+      <div class="gad-detail-field">
+        <dt>Submission type</dt>
+        <dd><%= report.report_type %></dd>
+      </div>
+      <div class="gad-detail-field">
+        <dt>Category</dt>
+        <dd><%= report.category %></dd>
+      </div>
+      <div class="gad-detail-field">
+        <dt>Date submitted</dt>
+        <dd><%= formatDateTime(report.created_at) %></dd>
+      </div>
+      <div class="gad-detail-field">
+        <dt>Relevant date</dt>
+        <dd><%= report.incident_or_needed_date ? formatDay(report.incident_or_needed_date) : 'Not provided' %></dd>
+      </div>
+      <div class="gad-detail-field gad-detail-field-wide">
+        <dt>Campus location</dt>
+        <dd><%= report.location || 'Not provided' %></dd>
+      </div>
+    </dl>
+  </section>
+
+  <section class="gad-detail-card" aria-labelledby="gad-description-title">
+    <h2 class="gad-detail-card-title" id="gad-description-title">Description of request</h2>
+    <div class="gad-detail-description"><%= report.description %></div>
+  </section>
+
+  <p class="gad-detail-privacy">
+    <span aria-hidden="true">&#128274;</span>
+    <span>Your submission details are confidential and are available only through the authorized GAD review process. This page does not display internal reviewer notes or private administrative records.</span>
+  </p>
+</section>

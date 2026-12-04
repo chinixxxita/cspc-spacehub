@@ -1,9 +1,172 @@
-<section>
-  <div class="page-heading"><div><div class="eyebrow">CONFIDENTIAL RECORD</div><h1>Review GAD Submission</h1><p>Reference: <strong><%= report.reference_no %></strong></p></div><a class="button-link-dark" href="/gad-admin">Back to submissions</a></div>
-  <div class="card"><dl class="detail-list"><dt>Type</dt><dd><%= report.report_type %></dd><dt>Category</dt><dd><%= report.category %></dd><dt>Identity</dt><dd><%= report.is_anonymous ? 'Anonymous' : 'Identified submission' %></dd><dt>Date</dt><dd><%= report.incident_or_needed_date || 'Not provided' %></dd><dt>Location</dt><dd><%= report.location || 'Not provided' %></dd><dt>Preferred contact</dt><dd><%= report.preferred_contact || 'Not provided' %></dd><dt>Description</dt><dd style="white-space:pre-wrap"><%= report.description %></dd></dl></div>
-  <form class="card form-card" method="post" action="/gad-admin/<%= report.id %>/status"><input type="hidden" name="_csrf" value="<%= csrfToken() %>">
-    <h2>Review and update</h2><label for="status">Status *</label><select id="status" name="status" required><% statuses.forEach(s => { %><option value="<%= s %>" <%= report.status === s ? 'selected' : '' %>><%= s %></option><% }) %></select>
-    <label for="admin_response">Response / action notes (optional)</label><textarea id="admin_response" name="admin_response" rows="5" maxlength="3000"><%= report.admin_response || '' %></textarea>
-    <div class="form-footer"><span class="muted">This confidential access is automatically recorded.</span><button class="primary" type="submit">Save update</button></div>
+
+<section class="gad-detail-page">
+  <!-- Page Header -->
+  <div class="page-heading gad-detail-heading">
+    <div>
+      <div class="eyebrow">CONFIDENTIAL RECORD</div>
+      <h1>Review GAD Submission</h1>
+      <p class="muted">
+        Reference Number:
+        <strong><%= report.reference_no %></strong>
+      </p>
+    </div>
+
+    <a class="button-link-dark" href="/gad-admin">
+      Back to submissions
+    </a>
+  </div>
+
+  <!-- Report Status -->
+  <div class="gad-status-banner">
+    <div>
+      <span class="gad-section-label">CURRENT STATUS</span>
+      <h2><%= report.status %></h2>
+    </div>
+    <span class="gad-confidential-label">
+      CONFIDENTIAL
+    </span>
+  </div>
+
+  <!-- Submission Information -->
+  <div class="card gad-detail-card">
+    <div class="gad-card-heading">
+      <div>
+        <span class="gad-section-label">REPORT INFORMATION</span>
+        <h2>Submission Details</h2>
+        <p class="muted">Information provided by the submitter.</p>
+      </div>
+    </div>
+
+    <div class="gad-information-grid">
+      <div class="gad-information-item">
+        <span>Report Type</span>
+        <strong><%= report.report_type %></strong>
+      </div>
+
+      <div class="gad-information-item">
+        <span>Category</span>
+        <strong><%= report.category %></strong>
+      </div>
+
+      <div class="gad-information-item">
+        <span>Identity</span>
+        <strong>
+          <%= report.is_anonymous ? 'Anonymous' : 'Identified submission' %>
+        </strong>
+      </div>
+
+      <div class="gad-information-item">
+        <span>Incident / Needed Date</span>
+        <strong>
+          <%= report.incident_or_needed_date || 'Not provided' %>
+        </strong>
+      </div>
+
+      <div class="gad-information-item">
+        <span>Location</span>
+        <strong><%= report.location || 'Not provided' %></strong>
+      </div>
+
+      <div class="gad-information-item">
+        <span>Preferred Contact</span>
+        <strong>
+          <%= report.preferred_contact || 'Not provided' %>
+        </strong>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confidential Description -->
+  <div class="card gad-detail-card">
+    <div class="gad-card-heading">
+      <div>
+        <span class="gad-section-label">SUBMISSION CONTENT</span>
+        <h2>Confidential Description</h2>
+        <p class="muted">Original message submitted by the user.</p>
+      </div>
+    </div>
+
+    <div class="gad-description-box">
+      <%= report.description %>
+    </div>
+  </div>
+
+  <!-- Reviewer Actions -->
+  <form
+    class="card gad-detail-card gad-review-form"
+    method="post"
+    action="/gad-admin/<%= report.id %>/status"
+  >
+    <input
+      type="hidden"
+      name="_csrf"
+      value="<%= csrfToken() %>"
+    >
+
+    <div class="gad-card-heading">
+      <div>
+        <span class="gad-section-label">AUTHORIZED REVIEWER</span>
+        <h2>Review and Update</h2>
+        <p class="muted">
+          Record the review decision and any appropriate response.
+        </p>
+      </div>
+    </div>
+
+    <div class="gad-form-field">
+      <label for="status">Report Status <span>*</span></label>
+
+      <select id="status" name="status" required>
+        <% statuses.forEach(s => { %>
+          <option
+            value="<%= s %>"
+            <%= report.status === s ? 'selected' : '' %>
+          >
+            <%= s %>
+          </option>
+        <% }) %>
+      </select>
+    </div>
+
+    <div class="gad-form-field">
+      <label for="admin_response">
+        Reviewer Response / Action Notes
+      </label>
+
+      <textarea
+        id="admin_response"
+        name="admin_response"
+        rows="6"
+        maxlength="3000"
+        placeholder="Enter your confidential response or actions taken..."
+      ><%= report.admin_response || '' %></textarea>
+
+      <small class="muted">
+        Optional. Avoid including unnecessary sensitive personal information.
+      </small>
+    </div>
+
+    <div class="gad-review-footer">
+      <div class="gad-audit-notice">
+        <span aria-hidden="true">🔒</span>
+        <span>
+          Confidential reviewer access and status updates are recorded.
+        </span>
+      </div>
+
+      <button class="primary" type="submit">
+        Save Review Update
+      </button>
+    </div>
   </form>
+
+  <!-- Confidentiality Notice -->
+  <div class="gad-privacy-notice">
+    <strong>Confidentiality Reminder</strong>
+    <p>
+      This submission contains sensitive information.
+      Access and handling are restricted to authorized GAD personnel.
+      Do not disclose report details to unauthorized individuals.
+    </p>
+  </div>
 </section>

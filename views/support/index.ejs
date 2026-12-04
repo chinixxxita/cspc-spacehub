@@ -2,7 +2,7 @@
   <div class="page-heading"><div><div class="eyebrow">GENDER AND DEVELOPMENT · CONFIDENTIAL SUPPORT</div><h1>Safe Space &amp; Support</h1><p>Share a campus safety concern, request an accommodation, or provide confidential feedback.</p></div></div>
   <div class="card" style="border-left:4px solid var(--blue-600)">
     <h2>Your privacy and safety</h2>
-    <p>Only designated Authorized GAD Reviewers can review submissions. Building Administrators, System Administrators, and other students cannot browse these confidential reports. You may submit anonymously; anonymous submissions cannot be linked to your account for status follow-up. This form is not an emergency service. If someone is in immediate danger, contact campus authorities or local emergency services directly.</p>
+    <p>Only designated Authorized GAD Reviewers can review submissions. Building Administrators, System Administrators, and other students cannot browse these confidential reports. You may submit anonymously; anonymous submissions remain unlinked to your account; you can track one later using its secret reference number. This form is not an emergency service. If someone is in immediate danger, contact campus authorities or local emergency services directly.</p>
   </div>
   <form class="card form-card" method="post" action="/support">
     <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
@@ -25,11 +25,11 @@
     <p class="field-hint">Do not include passwords or unrelated sensitive personal information. Only provide contact details if it is safe for the support team to use them.</p>
     <div class="form-footer"><span class="muted">Fields marked * are required.</span><button class="primary" type="submit">Submit confidentially</button></div>
   </form>
-  <div class="card"><div class="card-heading"><div><h2>My identified submissions</h2><p>Anonymous reports are not listed here.</p></div></div>
-    <% if (!reports.length) { %><p class="muted">You have no identified submissions to display.</p><% } else { %>
-      <div class="table-wrap"><table><thead><tr><th>Reference</th><th>Type</th><th>Category</th><th>Status</th><th>Submitted</th></tr></thead><tbody>
-      <% reports.forEach(r => { %><tr><td><strong><%= r.reference_no %></strong></td><td><%= r.report_type %></td><td><%= r.category %></td><td><%= r.status %></td><td><%= new Date(r.created_at).toLocaleString() %></td></tr><% }) %>
-      </tbody></table></div>
-    <% } %>
+  <div class="card">
+    <div class="card-heading">
+      <div><h2>Track your GAD requests</h2><p>View identified requests and track anonymous requests using their secret reference numbers.</p></div>
+      <a class="button-link-dark" href="/support/my-reports">Open My GAD Requests <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+    </div>
+    <p class="muted">Anonymous submissions remain unlinked to your account. To track one, enter its 32-character reference number on My GAD Requests. Keep that reference private.</p>
   </div>
 </section>
