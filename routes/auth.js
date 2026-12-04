@@ -13,7 +13,7 @@ async function loadColleges() {
 }
 
 router.get("/login", (req, res) => {
-  if (req.session.user) return res.redirect("/dashboard");
+  if (req.session.user) return res.redirect(req.session.user.role === "gad_reviewer" ? "/gad-admin" : "/dashboard");
   res.render("auth/login", { title: "Login", form: { school_id: "" } });
 });
 
@@ -65,7 +65,8 @@ router.post("/login", loginLimiter, async (req, res, next) => {
       req.flash("success", `Welcome, ${user.full_name}!`);
       req.session.save((saveErr) => {
         if (saveErr) return next(saveErr);
-        res.redirect(user.must_change_password ? "/security" : (returnTo || "/dashboard"));
+        res.redirect(user.must_change_password ? "/security" :
+          (returnTo || (user.role === "gad_reviewer" ? "/gad-admin" : "/dashboard")));
       });
     });
   } catch (err) {
@@ -79,7 +80,7 @@ router.get("/terms", (req, res) => {
 
 router.get("/register", async (req, res, next) => {
   try {
-    if (req.session.user) return res.redirect("/dashboard");
+    if (req.session.user) return res.redirect(req.session.user.role === "gad_reviewer" ? "/gad-admin" : "/dashboard");
     res.render("auth/register", {
       title: "Create Account",
       colleges: await loadColleges(),

@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/css/app.css?v=20261125-logo2">
+  <link rel="stylesheet" href="/css/app.css?v=20261203-dashboard3zone">
 </head>
 <%
   const activePath = currentPath || '';
@@ -29,22 +29,27 @@
         <span><strong>CSPC SpaceHub</strong><small>Room &amp; Laboratory Reservation</small></span>
       </div>
       <nav aria-label="Main navigation">
-        <div class="nav-section">MAIN</div>
-        <%- navItem('/dashboard', 'Dashboard', is('/dashboard')) %>
-        <% if (!['admin', 'college_admin', 'system_admin'].includes(currentUser.role)) { %>
-          <%- navItem('/reservations/new', 'Make Reservation', under('/reservations/new')) %>
-          <%- navItem('/reservations/my', 'My Reservations', myReservationsActive) %>
-          <%- navItem('/checkin', 'Scan QR', is('/checkin')) %>
-        <% } %>
-        <%- navItem('/rooms', 'Rooms &amp; Laboratories', under('/rooms')) %>
-        <%- navItem('/calendar', 'Calendar', under('/calendar')) %>
+        <% if (currentUser.role === 'gad_reviewer') { %>
+          <div class="nav-section">GAD WORKSPACE</div>
+          <%- navItem('/gad-admin', 'GAD Submissions', is('/gad-admin') || under('/gad-admin/')) %>
+        <% } else { %>
+          <div class="nav-section">MAIN</div>
+          <%- navItem('/dashboard', 'Dashboard', is('/dashboard')) %>
+          <% if (!['admin', 'college_admin', 'system_admin'].includes(currentUser.role)) { %>
+            <%- navItem('/reservations/new', 'Make Reservation', under('/reservations/new')) %>
+            <%- navItem('/reservations/my', 'My Reservations', myReservationsActive) %>
+            <%- navItem('/checkin', 'Scan QR', is('/checkin')) %>
+          <% } %>
+          <%- navItem('/rooms', 'Rooms &amp; Laboratories', under('/rooms')) %>
+          <%- navItem('/calendar', 'Calendar', under('/calendar')) %>
+          <%- navItem('/support', 'Safe Space &amp; Support', under('/support')) %>
 
-        <% if (currentUser.role === 'system_admin') { %>
-          <div class="nav-section">SYSTEM</div>
-          <%- navItem('/system-admin', 'System Administration', is('/system-admin')) %>
-        <% } %>
+          <% if (currentUser.role === 'system_admin') { %>
+            <div class="nav-section">SYSTEM</div>
+            <%- navItem('/system-admin', 'System Administration', is('/system-admin')) %>
+          <% } %>
 
-        <% if (currentUser.role === 'college_admin') { %>
+          <% if (currentUser.role === 'college_admin') { %>
           <div class="nav-section">ADMINISTRATION<%= typeof adminBuilding !== 'undefined' && adminBuilding ? ' · ' + adminBuilding.name : '' %></div>
           <%- navItem('/admin/requests', 'Reservation Requests', under('/admin/requests')) %>
           <%- navItem('/admin/rooms', 'Manage Facilities', under('/admin/rooms')) %>
@@ -53,6 +58,7 @@
           <%- navItem('/admin/audit', 'Audit Trail', under('/admin/audit')) %>
         <% } %>
 
+        <% } %>
         <div class="nav-section">ACCOUNT</div>
         <%- navItem('/notifications', 'Notifications', under('/notifications'), unreadNotifications) %>
         <%- navItem('/profile', 'Profile', is('/profile')) %>
@@ -83,9 +89,16 @@
     <% } %>
 
     <%- body %>
+    <% if (currentUser) { %>
+      <footer class="status-bar" role="contentinfo" aria-label="Application status">
+        <div class="status-bar-left"><span class="status-dot" aria-hidden="true"></span><span>Signed in</span><span class="status-separator">·</span><span>CSPC SpaceHub</span></div>
+        <div class="status-bar-right"><span id="formStatus" aria-live="polite">Ready</span><span class="status-separator">·</span><time id="statusClock"></time></div>
+      </footer>
+    <% } %>
   </main>
   <script src="/js/motion.js?v=20261021-polish" defer></script>
   <script src="/js/tables.js?v=20261021-polish" defer></script>
+  <script src="/js/form-validation.js?v=20261203-zones1" defer></script>
   <script>
     (function () {
       var a = document.querySelector('.sidebar nav a.active');

@@ -1,39 +1,76 @@
-<section>
-  <div class="dashboard-hero">
-    <div class="eyebrow">CSPC SpaceHub</div>
-    <h1>Welcome, <%= currentUser.full_name %></h1>
-    <p>Find a campus space, check availability, and manage your reservations in one place.</p>
-    <div class="hero-actions"><a class="primary" href="/reservations/new">Make Reservation</a><a class="button-link-dark" href="/reservations/my">My Reservations</a></div>
+<section class="dashboard-page" aria-labelledby="dashboardWelcome">
+  <!-- Zone 2: Middle work area -->
+  <div class="dashboard-intro-row">
+    <div>
+      <div class="dashboard-kicker"><span class="dashboard-kicker-dot"></span> STUDENT WORKSPACE</div>
+      <h1 id="dashboardWelcome">Good day, <%= currentUser.full_name %></h1>
+      <p class="dashboard-subtitle">Your campus spaces and reservations, all in one place.</p>
+    </div>
+    <div class="dashboard-date-chip"><span class="date-chip-label">YOUR SPACEHUB</span><strong>Campus access</strong><span>Plan · Reserve · Check in</span></div>
   </div>
 
-  <div class="stats">
-    <div class="stat-card" data-motion="stat"><span>Pending</span><strong data-count="<%= counts.pending || 0 %>"><%= counts.pending || 0 %></strong></div>
-    <div class="stat-card" data-motion="stat"><span>Approved</span><strong data-count="<%= counts.approved || 0 %>"><%= counts.approved || 0 %></strong></div>
-    <div class="stat-card" data-motion="stat"><span>Rejected</span><strong data-count="<%= counts.rejected || 0 %>"><%= counts.rejected || 0 %></strong></div>
-    <div class="stat-card" data-motion="stat"><span>Completed</span><strong data-count="<%= counts.completed || 0 %>"><%= counts.completed || 0 %></strong></div>
-  </div>
-
-  <div class="card">
-    <div class="card-heading"><div><h2>My Recent Reservations</h2></div><a href="/reservations/my">View all</a></div>
-    <% if (!reservations.length) { %>
-      <div class="empty">You don't have any reservations yet.</div>
-    <% } else { %>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>Reference</th><th>Facility</th><th>Date</th><th>Time</th><th>Status</th></tr></thead>
-          <tbody>
-          <% reservations.forEach(r => { %>
-            <tr>
-              <td><strong><%= r.reference_no %></strong></td>
-              <td><%= r.room_name %></td>
-              <td><%= String(r.reservation_date).slice(0,10) %></td>
-              <td><%= r.start_time %> – <%= r.end_time %></td>
-              <td><span class="badge <%= r.status.toLowerCase() %>"><%= r.status %></span></td>
-            </tr>
-          <% }) %>
-          </tbody>
-        </table>
+  <div class="dashboard-hero dashboard-hero-redesign">
+    <div class="dashboard-hero-copy">
+      <div class="eyebrow">CSPC SPACEHUB</div>
+      <h2>Find the right space<br>for what’s next.</h2>
+      <p>Check campus facilities, reserve a room or laboratory, and keep track of your requests from your dashboard.</p>
+      <div class="hero-actions">
+        <a class="primary" href="/reservations/new"><span aria-hidden="true">＋</span> Make a Reservation</a>
+        <a class="button-link-dark" href="/rooms">Explore Facilities <span aria-hidden="true">→</span></a>
       </div>
-    <% } %>
+    </div>
+    <div class="dashboard-hero-aside" aria-label="Reservation workflow">
+      <div class="hero-aside-label">YOUR CAMPUS, CONNECTED</div>
+      <div class="hero-step"><span>01</span><div><strong>Find a facility</strong><small>Browse rooms and laboratories</small></div></div>
+      <div class="hero-step"><span>02</span><div><strong>Send a request</strong><small>Choose your date and time</small></div></div>
+      <div class="hero-step"><span>03</span><div><strong>Check your status</strong><small>Follow updates in My Reservations</small></div></div>
+    </div>
+  </div>
+
+  <div class="dashboard-section-heading">
+    <div><span class="section-overline">AT A GLANCE</span><h2>Reservation overview</h2></div>
+    <a href="/reservations/my">View all reservations <span aria-hidden="true">→</span></a>
+  </div>
+
+  <div class="stats dashboard-stats-redesign" aria-label="Reservation totals">
+    <div class="stat-card dashboard-stat pending-stat"><div class="stat-topline"><span>Pending</span><span class="stat-symbol" aria-hidden="true">◷</span></div><strong data-count="<%= counts.pending || 0 %>"><%= counts.pending || 0 %></strong><small>Awaiting review</small></div>
+    <div class="stat-card dashboard-stat approved-stat"><div class="stat-topline"><span>Approved</span><span class="stat-symbol" aria-hidden="true">✓</span></div><strong data-count="<%= counts.approved || 0 %>"><%= counts.approved || 0 %></strong><small>Ready for your visit</small></div>
+    <div class="stat-card dashboard-stat rejected-stat"><div class="stat-topline"><span>Rejected</span><span class="stat-symbol" aria-hidden="true">!</span></div><strong data-count="<%= counts.rejected || 0 %>"><%= counts.rejected || 0 %></strong><small>Review request details</small></div>
+    <div class="stat-card dashboard-stat completed-stat"><div class="stat-topline"><span>Completed</span><span class="stat-symbol" aria-hidden="true">◆</span></div><strong data-count="<%= counts.completed || 0 %>"><%= counts.completed || 0 %></strong><small>Past reservations</small></div>
+  </div>
+
+  <div class="dashboard-lower-grid">
+    <section class="card dashboard-recent-card" aria-labelledby="recentReservationsTitle">
+      <div class="card-heading dashboard-card-heading"><div><span class="section-overline">YOUR ACTIVITY</span><h2 id="recentReservationsTitle">Recent reservations</h2><p>Keep an eye on your latest campus space requests.</p></div><a href="/reservations/my">View history <span aria-hidden="true">→</span></a></div>
+      <% if (!reservations.length) { %>
+        <div class="dashboard-empty"><div class="empty-illustration" aria-hidden="true">⌂</div><h3>No reservations yet</h3><p>Your reservation activity will appear here after you submit a request.</p><a class="primary" href="/reservations/new">Make your first reservation</a></div>
+      <% } else { %>
+        <div class="table-wrap dashboard-table-wrap">
+          <table>
+            <thead><tr><th>Reference</th><th>Facility</th><th>Date</th><th>Time</th><th>Status</th></tr></thead>
+            <tbody>
+            <% reservations.forEach(r => { %>
+              <tr>
+                <td><strong><%= r.reference_no %></strong></td>
+                <td><%= r.room_name %></td>
+                <td><%= String(r.reservation_date).slice(0,10) %></td>
+                <td><%= r.start_time %> – <%= r.end_time %></td>
+                <td><span class="badge <%= r.status.toLowerCase() %>"><%= r.status %></span></td>
+              </tr>
+            <% }) %>
+            </tbody>
+          </table>
+        </div>
+      <% } %>
+    </section>
+
+    <aside class="dashboard-tools-card" aria-labelledby="dashboardToolsTitle">
+      <div class="dashboard-tools-heading"><span class="section-overline">QUICK ACCESS</span><h2 id="dashboardToolsTitle">What would you like to do?</h2></div>
+      <a class="dashboard-tool-link" href="/rooms"><span class="tool-icon" aria-hidden="true">▦</span><span><strong>Browse facilities</strong><small>Find available rooms and labs</small></span><span class="tool-arrow" aria-hidden="true">→</span></a>
+      <a class="dashboard-tool-link" href="/calendar"><span class="tool-icon" aria-hidden="true">▣</span><span><strong>Campus calendar</strong><small>Review dates and schedules</small></span><span class="tool-arrow" aria-hidden="true">→</span></a>
+      <a class="dashboard-tool-link" href="/checkin"><span class="tool-icon" aria-hidden="true">⌗</span><span><strong>Scan facility QR</strong><small>Check in to an approved booking</small></span><span class="tool-arrow" aria-hidden="true">→</span></a>
+      <a class="dashboard-tool-link" href="/support"><span class="tool-icon" aria-hidden="true">♡</span><span><strong>Safe Space &amp; Support</strong><small>Access support and reporting</small></span><span class="tool-arrow" aria-hidden="true">→</span></a>
+      <div class="dashboard-help-note"><span class="help-note-mark" aria-hidden="true">i</span><p>Need help with a reservation? Open <a href="/support">Safe Space &amp; Support</a> or contact your assigned building office.</p></div>
+    </aside>
   </div>
 </section>

@@ -91,6 +91,53 @@
     </div>
   </div>
 
+  <div class="card" style="margin-bottom:1.25rem">
+    <div class="card-body">
+      <h2>Authorized GAD Reviewers</h2>
+      <p class="muted">Create and manage designated accounts for confidential GAD submissions. Reviewers cannot access building or system administration functions.</p>
+      <form class="system-admin-modal-form" action="/system-admin/gad-reviewers" method="post" style="max-width:620px;margin:1rem 0 1.5rem">
+        <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
+        <label for="gad-school-id">School ID</label>
+        <input id="gad-school-id" name="school_id" maxlength="30" required placeholder="Reviewer ID">
+        <label for="gad-full-name">Full name</label>
+        <input id="gad-full-name" name="full_name" maxlength="150" required placeholder="Authorized GAD Reviewer">
+        <label for="gad-email">Email</label>
+        <input id="gad-email" type="email" name="email" maxlength="150" required placeholder="Gmail or CSPC email">
+        <div class="system-admin-modal-actions"><button class="primary" type="submit">Create GAD Reviewer</button></div>
+      </form>
+
+      <div class="table-responsive system-admin-table-wrap">
+        <table class="table system-admin-table">
+          <thead><tr><th>Reviewer</th><th>School ID</th><th>Email</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody>
+            <% (gadReviewers || []).forEach(reviewer => { %>
+              <tr>
+                <td><strong><%= reviewer.full_name %></strong><% if (reviewer.must_change_password) { %><br><small class="muted">Password change required</small><% } %></td>
+                <td><%= reviewer.school_id %></td>
+                <td><%= reviewer.email %></td>
+                <td><span class="badge <%= reviewer.status === 'Active' ? 'approved' : 'cancelled' %>"><%= reviewer.status %></span></td>
+                <td>
+                  <div class="system-admin-modal-actions">
+                    <form method="post" action="/system-admin/gad-reviewers/<%= reviewer.id %>/status">
+                      <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
+                      <input type="hidden" name="status" value="<%= reviewer.status === 'Active' ? 'Inactive' : 'Active' %>">
+                      <button class="secondary" type="submit"><%= reviewer.status === 'Active' ? 'Deactivate' : 'Reactivate' %></button>
+                    </form>
+                    <form method="post" action="/system-admin/gad-reviewers/<%= reviewer.id %>/reset-password" onsubmit="return confirm('Reset this GAD Reviewer password?')">
+                      <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
+                      <button class="secondary" type="submit">Reset password</button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+            <% }) %>
+            <% if (!(gadReviewers || []).length) { %><tr><td colspan="5" class="muted">No GAD Reviewers have been assigned.</td></tr><% } %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
   <div class="card"><div class="card-body">
     <h2>Access boundaries</h2>
     <ul>

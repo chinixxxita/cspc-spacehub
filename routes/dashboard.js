@@ -8,6 +8,10 @@ router.get("/dashboard", requireAuth, async (req, res, next) => {
   try {
     const role = req.session.user.role;
 
+    if (role === "gad_reviewer") {
+      return res.redirect("/gad-admin");
+    }
+
     // Building Administrator dashboard is handled by adminDashboardRoutes.
     if (role === "college_admin") {
       return res.redirect("/dashboard");

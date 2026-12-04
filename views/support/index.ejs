@@ -1,0 +1,35 @@
+<section>
+  <div class="page-heading"><div><div class="eyebrow">GENDER AND DEVELOPMENT · CONFIDENTIAL SUPPORT</div><h1>Safe Space &amp; Support</h1><p>Share a campus safety concern, request an accommodation, or provide confidential feedback.</p></div></div>
+  <div class="card" style="border-left:4px solid var(--blue-600)">
+    <h2>Your privacy and safety</h2>
+    <p>Only designated Authorized GAD Reviewers can review submissions. Building Administrators, System Administrators, and other students cannot browse these confidential reports. You may submit anonymously; anonymous submissions cannot be linked to your account for status follow-up. This form is not an emergency service. If someone is in immediate danger, contact campus authorities or local emergency services directly.</p>
+  </div>
+  <form class="card form-card" method="post" action="/support">
+    <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
+    <h2>Submit a confidential request</h2>
+    <fieldset class="choice-fieldset">
+      <legend>Submission type *</legend>
+      <div class="choice-group">
+        <label class="choice-option"><input type="radio" name="report_type" value="Safety concern" required> <span>Safety concern</span></label>
+        <label class="choice-option"><input type="radio" name="report_type" value="Accommodation request"> <span>Accommodation request</span></label>
+        <label class="choice-option"><input type="radio" name="report_type" value="Confidential feedback"> <span>Confidential feedback</span></label>
+      </div>
+    </fieldset>
+    <label for="category">Category *</label>
+    <select id="category" name="category" required><option value="">Choose one</option><option>Harassment or discrimination</option><option>Personal safety concern</option><option>Accessibility accommodation</option><option>Lactation or caregiving accommodation</option><option>Facility or space concern</option><option>Other</option></select>
+    <label for="needed_date">Relevant date (optional)</label><input id="needed_date" type="date" name="needed_date">
+    <label for="location">Campus location (optional)</label><input id="location" name="location" maxlength="180" placeholder="Building, room, or general area">
+    <label for="description">Please describe your concern or requested accommodation *</label><textarea id="description" name="description" rows="6" minlength="20" maxlength="5000" required placeholder="Share only the details needed for the support team to understand your request."></textarea>
+    <label for="preferred_contact">Preferred contact method/details (optional)</label><input id="preferred_contact" name="preferred_contact" maxlength="180" placeholder="Email or other safe way to contact you">
+    <label class="check-row"><input type="checkbox" name="is_anonymous"> Submit anonymously (your account will not be linked to this report)</label>
+    <p class="field-hint">Do not include passwords or unrelated sensitive personal information. Only provide contact details if it is safe for the support team to use them.</p>
+    <div class="form-footer"><span class="muted">Fields marked * are required.</span><button class="primary" type="submit">Submit confidentially</button></div>
+  </form>
+  <div class="card"><div class="card-heading"><div><h2>My identified submissions</h2><p>Anonymous reports are not listed here.</p></div></div>
+    <% if (!reports.length) { %><p class="muted">You have no identified submissions to display.</p><% } else { %>
+      <div class="table-wrap"><table><thead><tr><th>Reference</th><th>Type</th><th>Category</th><th>Status</th><th>Submitted</th></tr></thead><tbody>
+      <% reports.forEach(r => { %><tr><td><strong><%= r.reference_no %></strong></td><td><%= r.report_type %></td><td><%= r.category %></td><td><%= r.status %></td><td><%= new Date(r.created_at).toLocaleString() %></td></tr><% }) %>
+      </tbody></table></div>
+    <% } %>
+  </div>
+</section>

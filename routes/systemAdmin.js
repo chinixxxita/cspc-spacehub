@@ -29,7 +29,13 @@ async function loadDashboardData() {
              u.status, u.must_change_password
     ORDER BY b.name
   `);
-  return { buildings };
+  const [gadReviewers] = await db.execute(`
+    SELECT id, school_id, full_name, email, status, must_change_password
+    FROM users
+    WHERE role = 'gad_reviewer'
+    ORDER BY full_name
+  `);
+  return { buildings, gadReviewers };
 }
 
 async function renderDashboard(req, res, options = {}) {
@@ -38,6 +44,7 @@ async function renderDashboard(req, res, options = {}) {
   return res.render("system-admin/dashboard", {
     title: "System Administration",
     buildings: data.buildings,
+    gadReviewers: data.gadReviewers,
     resetResult: options.resetResult || null
   });
 }
@@ -241,6 +248,147 @@ router.post("/system-admin/admins/:id/reset-password", async (req, res, next) =>
     catch (sessionErr) { console.error("Could not clear sessions after administrator password reset:", sessionErr.code || sessionErr.message); }
     await writeAudit(db, { userId: req.session.user.id, action: "RESET_BUILDING_ADMIN_PASSWORD", entityType: "user", entityId: id, details: `Reset password for ${admin.assigned_building} Building Administrator`, req });
     await renderDashboard(req, res, { resetResult: { notice: `Temporary password for ${admin.assigned_building}`, full_name: admin.full_name, school_id: admin.school_id, password } });
+  } catch (err) { next(err); }
+});
+
+
+// Create a dedicated GAD Reviewer account. Public registration cannot assign this role.
+router.post("/system-admin/gad-reviewers", async (req, res, next) => {
+  try {
+    const schoolId = String(req.body.school_id || "").trim();
+    const fullName = String(req.body.full_name || "").trim().replace(/\\s+/g, " ");
+    const email = String(req.body.email || "").trim().toLowerCase();
+
+    if (!/^[A-Za-z0-9_-]{2,30}$/.test(schoolId) ||
+        fullName.length < 2 || fullName.length > 150 || !isAdminEmail(email)) {
+      req.flash("error", !isAdminEmail(email)
+        ? adminEmailMessage()
+        : "Enter a valid School ID and reviewer name.");
+      return res.redirect("/system-admin");
+    }
+
+    const password = temporaryPassword();
+    const passwordHash = await bcrypt.hash(password, 12);
+    const [result] = await db.execute(`
+      INSERT INTO users
+        (school_id, full_name, email, password_hash, role, status,
+         must_change_password, college_id, assigned_building)
+      VALUES (?, ?, ?, ?, 'gad_reviewer', 'Active', TRUE, NULL, NULL)
+    `, [schoolId, fullName, email, passwordHash]);
+
+    await writeAudit(db, {
+      userId: req.session.user.id,
+      action: "CREATE_GAD_REVIEWER",
+      entityType: "user",
+      entityId: result.insertId,
+      details: `Created Authorized GAD Reviewer account for ${fullName}`,
+      req
+    });
+
+    await renderDashboard(req, res, {
+      resetResult: {
+        notice: "Authorized GAD Reviewer account created",
+        full_name: fullName,
+        school_id: schoolId,
+        password
+      }
+    });
+  } catch (err) {
+    if (err.code === "ER_DUP_ENTRY") {
+      req.flash("error", "That School ID or email is already registered.");
+      return res.redirect("/system-admin");
+    }
+    next(err);
+  }
+});
+
+// Activate or deactivate a GAD Reviewer. Deactivation takes effect on the next request.
+router.post("/system-admin/gad-reviewers/:id/status", async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+    const status = String(req.body.status || "");
+    if (!Number.isInteger(id) || id <= 0 || !["Active", "Inactive"].includes(status)) {
+      req.flash("error", "Invalid GAD Reviewer account or status.");
+      return res.redirect("/system-admin");
+    }
+
+    const [rows] = await db.execute(
+      "SELECT id, full_name, role FROM users WHERE id = ? LIMIT 1", [id]
+    );
+    if (!rows.length || rows[0].role !== "gad_reviewer") {
+      req.flash("error", "GAD Reviewer account not found.");
+      return res.redirect("/system-admin");
+    }
+
+    await db.execute("UPDATE users SET status = ? WHERE id = ?", [status, id]);
+    if (status === "Inactive") {
+      try {
+        await db.execute("DELETE FROM sessions WHERE data LIKE ?", [`%\"user\":{\"id\":${id},%`]);
+      } catch (sessionErr) {
+        console.error("Could not clear GAD Reviewer sessions:", sessionErr.code || sessionErr.message);
+      }
+    }
+
+    await writeAudit(db, {
+      userId: req.session.user.id,
+      action: "CHANGE_GAD_REVIEWER_STATUS",
+      entityType: "user",
+      entityId: id,
+      details: `Changed GAD Reviewer ${rows[0].full_name} status to ${status}`,
+      req
+    });
+    req.flash("success", `GAD Reviewer account is now ${status}.`);
+    res.redirect("/system-admin");
+  } catch (err) { next(err); }
+});
+
+// Reset a GAD Reviewer's password and require a change at next login.
+router.post("/system-admin/gad-reviewers/:id/reset-password", async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id <= 0) {
+      req.flash("error", "Invalid GAD Reviewer account.");
+      return res.redirect("/system-admin");
+    }
+
+    const [rows] = await db.execute(
+      "SELECT id, school_id, full_name, role FROM users WHERE id = ? LIMIT 1", [id]
+    );
+    const reviewer = rows[0];
+    if (!reviewer || reviewer.role !== "gad_reviewer") {
+      req.flash("error", "GAD Reviewer account not found.");
+      return res.redirect("/system-admin");
+    }
+
+    const password = temporaryPassword();
+    const passwordHash = await bcrypt.hash(password, 12);
+    await db.execute(
+      "UPDATE users SET password_hash = ?, must_change_password = TRUE WHERE id = ?",
+      [passwordHash, id]
+    );
+    try {
+      await db.execute("DELETE FROM sessions WHERE data LIKE ?", [`%\"user\":{\"id\":${id},%`]);
+    } catch (sessionErr) {
+      console.error("Could not clear GAD Reviewer sessions after reset:", sessionErr.code || sessionErr.message);
+    }
+
+    await writeAudit(db, {
+      userId: req.session.user.id,
+      action: "RESET_GAD_REVIEWER_PASSWORD",
+      entityType: "user",
+      entityId: id,
+      details: `Reset password for GAD Reviewer ${reviewer.full_name}`,
+      req
+    });
+
+    await renderDashboard(req, res, {
+      resetResult: {
+        notice: `Temporary password for GAD Reviewer ${reviewer.full_name}`,
+        full_name: reviewer.full_name,
+        school_id: reviewer.school_id,
+        password
+      }
+    });
   } catch (err) { next(err); }
 });
 

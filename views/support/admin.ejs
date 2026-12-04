@@ -1,0 +1,7 @@
+<section>
+  <div class="page-heading"><div><div class="eyebrow">RESTRICTED ACCESS</div><h1>GAD Support Administration</h1><p>Confidential submissions. Access is limited to the System Administrator in this release.</p></div></div>
+  <div class="card"><div class="table-wrap"><table><thead><tr><th>Reference</th><th>Type</th><th>Category</th><th>Identity</th><th>Status</th><th>Submitted</th><th></th></tr></thead><tbody>
+  <% if (!reports.length) { %><tr><td colspan="7" class="muted center">No submissions have been received.</td></tr><% } %>
+  <% reports.forEach(r => { %><tr><td><strong><%= r.reference_no %></strong></td><td><%= r.report_type %></td><td><%= r.category %></td><td><%= r.identity_label %></td><td><%= r.status %></td><td><%= new Date(r.created_at).toLocaleString() %></td><td><a href="/support/admin/<%= r.id %>">Review</a></td></tr><% }) %>
+  </tbody></table></div></div>
+</section>

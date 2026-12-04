@@ -1,0 +1,9 @@
+<section>
+  <div class="page-heading"><div><div class="eyebrow">CONFIDENTIAL RECORD</div><h1>Review GAD Submission</h1><p>Reference: <strong><%= report.reference_no %></strong></p></div><a class="button-link-dark" href="/gad-admin">Back to submissions</a></div>
+  <div class="card"><dl class="detail-list"><dt>Type</dt><dd><%= report.report_type %></dd><dt>Category</dt><dd><%= report.category %></dd><dt>Identity</dt><dd><%= report.is_anonymous ? 'Anonymous' : 'Identified submission' %></dd><dt>Date</dt><dd><%= report.incident_or_needed_date || 'Not provided' %></dd><dt>Location</dt><dd><%= report.location || 'Not provided' %></dd><dt>Preferred contact</dt><dd><%= report.preferred_contact || 'Not provided' %></dd><dt>Description</dt><dd style="white-space:pre-wrap"><%= report.description %></dd></dl></div>
+  <form class="card form-card" method="post" action="/gad-admin/<%= report.id %>/status"><input type="hidden" name="_csrf" value="<%= csrfToken() %>">
+    <h2>Review and update</h2><label for="status">Status *</label><select id="status" name="status" required><% statuses.forEach(s => { %><option value="<%= s %>" <%= report.status === s ? 'selected' : '' %>><%= s %></option><% }) %></select>
+    <label for="admin_response">Response / action notes (optional)</label><textarea id="admin_response" name="admin_response" rows="5" maxlength="3000"><%= report.admin_response || '' %></textarea>
+    <div class="form-footer"><span class="muted">This confidential access is automatically recorded.</span><button class="primary" type="submit">Save update</button></div>
+  </form>
+</section>

@@ -18,6 +18,7 @@ const notificationRoutes = require("./routes/notifications");
 const calendarRoutes = require("./routes/calendar");
 const checkinRoutes = require("./routes/checkin");
 const profileRoutes = require("./routes/profile");
+const supportRoutes = require("./routes/support");
 const db = require("./config/db");
 const { csrfProtection } = require("./middleware/csrf");
 const { ensureRoomTokens } = require("./utils/roomTokens");
@@ -251,6 +252,30 @@ app.get("/", async (req, res, next) => {
 });
 
 app.use("/", authRoutes);
+
+// GAD Reviewer accounts are restricted to the GAD workspace and essential
+// account/session pages. They cannot enter reservation, building, or system
+// administration routes by typing a URL directly.
+app.use((req, res, next) => {
+  const user = req.session.user;
+  if (!user || user.role !== "gad_reviewer") return next();
+
+  const allowed =
+    req.path === "/gad-admin" ||
+    req.path.startsWith("/gad-admin/") ||
+    req.path === "/dashboard" ||
+    req.path === "/profile" ||
+    req.path.startsWith("/profile/") ||
+    req.path === "/settings" ||
+    req.path === "/security" ||
+    req.path.startsWith("/security/") ||
+    req.path === "/notifications" ||
+    req.path.startsWith("/notifications/") ||
+    (req.method === "POST" && req.path === "/logout");
+
+  if (allowed) return next();
+  return res.status(403).render("errors/403", { title: "Access Denied" });
+});
 app.use((req, res, next) => {
   if (req.path === "/system-admin") {
     console.log("[APP ROUTER CHECK]", req.method, req.originalUrl);
@@ -267,6 +292,7 @@ app.use("/checkin", checkinRoutes);
 app.use("/", notificationRoutes);
 app.use("/admin", adminRoutes);
 app.use("/", profileRoutes);
+app.use("/", supportRoutes);
 
 app.use((req, res) => {
   res.status(404).render("errors/404", { title: "Page Not Found" });
