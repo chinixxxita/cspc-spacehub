@@ -21,7 +21,7 @@
     <% } else { %>
       <% notifications.forEach(n => { %>
         <article class="notification-item <%= n.is_read ? 'read' : 'unread' %>">
-          <div class="notification-icon"><span class="sr-only"><%= n.is_read ? 'Read' : 'Unread' %></span></div>
+          <div class="notification-icon"><i class="bi <%= n.is_read ? 'bi-check2-circle' : 'bi-bell-fill' %>" aria-hidden="true"></i><span class="sr-only"><%= n.is_read ? 'Read' : 'Unread' %></span></div>
           <div class="notification-content">
             <div class="notification-title-row">
               <strong><%= n.title %></strong>

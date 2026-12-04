@@ -9,6 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/vendor/bootstrap-icons/font/bootstrap-icons.css">
   <link rel="stylesheet" href="/css/app.css?v=20261203-dashboard3zone">
 </head>
 <%
@@ -16,8 +17,27 @@
   const is = (p) => activePath === p;
   const under = (p) => activePath.startsWith(p);
   const isAuthPage = activePath === '/login' || activePath === '/register';
+  const sidebarIcons = {
+    '/gad-admin': 'bi-shield-check',
+    '/dashboard': 'bi-grid',
+    '/reservations/new': 'bi-plus-circle',
+    '/reservations/my': 'bi-calendar-check',
+    '/checkin': 'bi-qr-code-scan',
+    '/rooms': 'bi-building',
+    '/calendar': 'bi-calendar3',
+    '/support': 'bi-heart',
+    '/system-admin': 'bi-shield-lock',
+    '/admin/requests': 'bi-file-earmark-check',
+    '/admin/rooms': 'bi-buildings',
+    '/admin/maintenance': 'bi-tools',
+    '/admin/reports': 'bi-bar-chart',
+    '/admin/audit': 'bi-journal-text',
+    '/notifications': 'bi-bell',
+    '/profile': 'bi-person',
+    '/settings': 'bi-gear'
+  };
   const navItem = (href, label, active, badge) =>
-    `<a class="${active ? 'active' : ''}" href="${href}"${active ? ' aria-current="page"' : ''}>${label}${badge > 0 ? `<span class="nav-badge">${badge}</span>` : ''}</a>`;
+    `<a class="${active ? 'active' : ''}" href="${href}"${active ? ' aria-current="page"' : ''}><i class="bi ${sidebarIcons[href] || 'bi-circle'} nav-icon" aria-hidden="true"></i><span>${label}</span>${badge > 0 ? `<span class="nav-badge">${badge}</span>` : ''}</a>`;
   const myReservationsActive = under('/reservations/') && !under('/reservations/new');
 %>
 <body>

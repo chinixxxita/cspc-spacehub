@@ -17,7 +17,7 @@
     toolbar.className = 'table-toolbar';
     toolbar.innerHTML =
       '<label class="table-search"><span class="sr-only">Search table</span>' +
-      '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>' +
+      '<i class="bi bi-search table-search-icon" aria-hidden="true"></i>' +
       '<input type="search" placeholder="Search…" autocomplete="off"></label>' +
       '<span class="table-count" aria-live="polite"></span>';
     wrap.parentNode.insertBefore(toolbar, wrap);

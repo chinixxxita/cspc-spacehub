@@ -6,7 +6,7 @@
     </a>
     <div class="landing-nav-actions">
       <a class="landing-nav-link" href="#how-it-works">How it works</a>
-      <a class="landing-login" href="/login">Log In <span aria-hidden="true">→</span></a>
+      <a class="landing-login" href="/login">Log In <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
     </div>
   </nav>
 
@@ -17,10 +17,10 @@
       <h1>Find your place<br>to <em>make things happen.</em></h1>
       <p>One convenient place to discover campus rooms and laboratories, check schedules, and request the space your class, organization, or activity needs.</p>
       <div class="hero-actions">
-        <a class="hero-primary" href="/login">Explore &amp; reserve a space <span aria-hidden="true">→</span></a>
+        <a class="hero-primary" href="/login">Explore &amp; reserve a space <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
         <a class="hero-secondary" href="/login">View facility schedules</a>
       </div>
-      <div class="hero-note"><span aria-hidden="true">✓</span> For CSPC students, faculty and authorized campus users</div>
+      <div class="hero-note"><i class="bi bi-check-circle-fill" aria-hidden="true"></i> For CSPC students, faculty and authorized campus users</div>
     </div>
 
     <aside class="availability-card" data-motion="landing-panel" aria-label="What you can do with SpaceHub">
@@ -33,25 +33,25 @@
       </div>
       <div class="landing-capabilities">
         <div class="landing-capability">
-          <span class="capability-icon" aria-hidden="true">⌕</span>
+          <span class="capability-icon" aria-hidden="true"><i class="bi bi-search"></i></span>
           <div><strong>Discover facilities</strong><span>Browse rooms and laboratories across participating campus units.</span></div>
         </div>
         <div class="landing-capability">
-          <span class="capability-icon" aria-hidden="true">▦</span>
+          <span class="capability-icon" aria-hidden="true"><i class="bi bi-grid-3x3-gap"></i></span>
           <div><strong>Check schedules</strong><span>Review facility calendars before sending a request.</span></div>
         </div>
         <div class="landing-capability">
-          <span class="capability-icon" aria-hidden="true">✓</span>
+          <span class="capability-icon" aria-hidden="true"><i class="bi bi-check2-circle"></i></span>
           <div><strong>Track your requests</strong><span>Keep reservation updates and decisions together.</span></div>
         </div>
       </div>
       <% if (rooms && rooms.length) { %>
         <div class="landing-availability">
-          <div class="availability-heading"><span class="mini-label">AVAILABLE FACILITIES</span><a href="/login">View all <span aria-hidden="true">→</span></a></div>
+          <div class="availability-heading"><span class="mini-label">AVAILABLE FACILITIES</span><a href="/login">View all <i class="bi bi-arrow-right" aria-hidden="true"></i></a></div>
           <% rooms.slice(0, 3).forEach(room => { %>
             <div class="landing-room">
               <span><strong><%= room.name %></strong><small><%= room.type %> · <%= room.capacity %> seats</small></span>
-              <b><span aria-hidden="true">●</span> Available</b>
+              <b><i class="bi bi-circle-fill" aria-hidden="true"></i> Available</b>
             </div>
           <% }) %>
         </div>
@@ -72,5 +72,5 @@
       <article class="landing-step"><span class="step-number">03</span><div><h3>Send &amp; follow up</h3><p>Submit your request and monitor its status from your account.</p></div></article>
     </div>
   </section>
-  <footer class="landing-footer"><span><strong>CSPC SpaceHub</strong> · CSPC space reservation</span><a href="/login">Log in to get started <span aria-hidden="true">→</span></a></footer>
+  <footer class="landing-footer"><span><strong>CSPC SpaceHub</strong> · CSPC space reservation</span><a href="/login">Log in to get started <i class="bi bi-arrow-right" aria-hidden="true"></i></a></footer>
 </section>
